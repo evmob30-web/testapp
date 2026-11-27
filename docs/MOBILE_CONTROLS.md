@@ -52,7 +52,7 @@ Joystick, camera en actieknoppen hebben onafhankelijke Pointer-ID's. `pointercan
 
 De interface gebruikt de browser-safe-areas en de actuele canvasmaat, inclusief dynamische viewportwijzigingen. Telefoons hebben compacte knoppen, tablets grotere. HP, mana en een compacte questtracker blijven zichtbaar. De volledige lijst staat onder **Quests**; de kaart kan worden opengeklapt. Knopnamen zijn op touch verkort, bijvoorbeeld **Drank** en **Rol**. Een vrijblijvend bericht raadt landscape aan, zonder portretstand te blokkeren.
 
-Mobiel wordt de renderer-pixelratio begrensd op 1,2 voor telefoons en 1,35 voor tablets, en de bestaande zon-schaduwkaart op 512. Pc behoudt zijn bestaande grens van 1,6 en 1024. Dit verlaagt de tekenlast; daadwerkelijke snelheid hangt af van apparaat, browser en hardwareversnelling.
+In de automatische beeldstand wordt de renderer-pixelratio begrensd op 1,2 voor telefoons en 1,35 voor tablets, en de bestaande zon-schaduwkaart op 512. Pc behoudt zijn bestaande grens van 1,6 en 1024. Via **Pauze → Beeld en uitleg** kies je ook **Laag**, **Normaal** of **Hoog**; daar kan de optionele introductie opnieuw worden gestart. Actieknoppen hebben eigen pictogrammen, cooldownringen en korte beschikbaarheidsredenen. [Werking, instellingen en aanvullende browsertests](PLAY_EXPERIENCE.md). Daadwerkelijke snelheid hangt af van apparaat, browser en hardwareversnelling.
 
 ## Tests uitvoeren
 

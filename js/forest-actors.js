@@ -160,8 +160,8 @@ function createElin(T,options={}){
  function update(dt,player){
   if(!rig.group.visible)return;dt=clamp(Number.isFinite(dt)?dt:0,0,.05);elapsed+=dt;
   const near=player&&Number.isFinite(player.x)&&Number.isFinite(player.z)&&Math.hypot(player.x-rig.group.position.x,player.z-rig.group.position.z)<5;
-  const desired=talking?homeYaw:near?Math.atan2(player.x-rig.group.position.x,player.z-rig.group.position.z):homeYaw,delta=Math.atan2(Math.sin(desired-rig.group.rotation.y),Math.cos(desired-rig.group.rotation.y));rig.group.rotation.y+=clamp(delta,-dt*2.4,dt*2.4);
-  talkBlend=mix(talkBlend,talking?1:0,1-Math.exp(-dt*6));rig.animate(elapsed,false,0,{dt,weapon:'none'});appearance.animate(elapsed);assets?.animate(elapsed);
+  const walking=!!rig.group.userData.npcWalking&&!talking;const desired=walking?rig.group.userData.npcHeading:talking?homeYaw:near?Math.atan2(player.x-rig.group.position.x,player.z-rig.group.position.z):homeYaw,delta=Math.atan2(Math.sin(desired-rig.group.rotation.y),Math.cos(desired-rig.group.rotation.y));rig.group.rotation.y+=clamp(delta,-dt*2.4,dt*2.4);
+  talkBlend=mix(talkBlend,talking?1:0,1-Math.exp(-dt*6));rig.animate(elapsed,walking,0,{dt,weapon:'none',worldMotion:true});appearance.animate(elapsed);assets?.animate(elapsed);
   rig.joints.head.rotation.x+=Math.sin(elapsed*3.4)*.045*talkBlend;rig.joints.head.rotation.y+=Math.sin(elapsed*.9)*.035;
   if(talkBlend>.001){
    rig.group.updateWorldMatrix(true,true);rig.group.getWorldQuaternion(handQ);handQ.multiply(tiltQ.setFromEuler(tilt.set(-.55,0,-.2)));

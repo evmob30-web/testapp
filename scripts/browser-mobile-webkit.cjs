@@ -21,5 +21,5 @@ async function run(browser,errors){
   }catch(error){await page.screenshot({path:'/tmp/emberwild-mobile-webkit-failure.png'}).catch(()=>{});throw error;}finally{await context.close();}
  }
 }
-module.exports={run};
+module.exports={run,inputFor};
 if(require.main===module)(async()=>{const browser=await webkit.launch({headless:true,...(process.env.EMBERWILD_WEBKIT_PATH?{executablePath:process.env.EMBERWILD_WEBKIT_PATH}:{})}),errors=[];try{await run(browser,errors);console.log(JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

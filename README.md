@@ -1,7 +1,9 @@
-# Emberwild — questnavigatie · reviewbranch
+# Emberwild — speelervaring · reviewbranch
 
 
-Deze branch **`feature/quest-loot-system`** voegt questnavigatie toe: kies een actieve opdracht via **Quests → Volgen**, gebruik het camera-afhankelijke kompas met afstand en herken de gouden markering bij het huidige doel. Verzamelen, verslaan en inleveren werken het doel automatisch bij. Alleen aangenomen opdrachten krijgen aanwijzingen. Keuze en zichtbaarheid worden per personage bewaard. [Bediening, ondersteunde quests en controles](docs/QUEST_NAVIGATION.md).
+Deze branch **`feature/quest-loot-system`** verbetert de speelervaring op pc en touch: originele vaardigheidspictogrammen, cooldownringen en beschikbaarheidsredenen, duidelijke gevechtsuitkomsten en doelmarkering, korte wandelingen en voortgangsafhankelijke begroetingen voor dorpsbewoners, een optionele introductie en instelbare beeldkwaliteit. [Werking, bestanden en tests](docs/PLAY_EXPERIENCE.md).
+
+De bestaande questnavigatie blijft beschikbaar: kies een actieve opdracht via **Quests → Volgen**, gebruik het camera-afhankelijke kompas met afstand en herken de gouden markering bij het huidige doel. Verzamelen, verslaan en inleveren werken het doel automatisch bij. Alleen aangenomen opdrachten krijgen aanwijzingen. Keuze en zichtbaarheid worden per personage bewaard. [Bediening, ondersteunde quests en controles](docs/QUEST_NAVIGATION.md).
 
 De bestaande mobiele besturing met joystick, cameravegen, actieknoppen en automatisch benaderen blijft beschikbaar naast toetsenbord/muis. [Mobiele besturing en apparaatbeperkingen](docs/MOBILE_CONTROLS.md). De game bevat ook **De Gebroken Vonk**, Lyra’s vervolgquest met miniboss Vael en de uitrustbare **Sterrenweversstaf (+12 spreukschade)**. [Quest en beloning](docs/ARCANE_TRIAL.md) · [Magieopleiding](docs/MAGE_TRAINING.md) · [Quest-, loot- en respawnsysteem](docs/QUEST_LOOT_SYSTEM.md).
 
@@ -14,6 +16,14 @@ Quest-NPC's hebben grote, gefacetteerde gouden symbolen met een donkere rand en 
 ## Starten
 
 Open `index.html` in een recente browser met WebGL/hardwareversnelling. Geen installatie, backend, account, externe API of buildstap nodig. Three.js wordt lokaal meegeleverd. Ook geschikt voor GitHub Pages op een subpad. Op smartphones en tablets verschijnt automatisch de touchinterface; landscape wordt aanbevolen. Onder **Pauze → Besturing** kun je wisselen tussen automatisch, touch en toetsenbord/muis. Op mobiele apparaten open je een statisch gehoste kopie, bijvoorbeeld via GitHub Pages. De bestaande productiepagina volgt `main`; deze reviewbranch wordt niet automatisch daar gepubliceerd.
+
+## Beeld, acties en korte speeluitleg
+
+De actieknoppen tonen eigen Canvas-pictogrammen, een aflopende ring en een korte reden wanneer een actie niet beschikbaar is, zoals **Mana tekort**, **Niveau 2**, **Geen drank** of **HP vol**. Dezelfde bestaande wapens, mana en cooldowns blijven gelden. Treffers, missers, blokkeringen, werkelijk ontweken aanvallen en ontvangen schade krijgen afzonderlijke visuele feedback. Een gekozen vijand heeft grondhoeken en een balk met HP en afstand. Gebruik op pc **Tab** / **Shift+Tab** om te wisselen; de gewone muisbediening blijft beschikbaar.
+
+Een nieuwe held krijgt een vrijblijvende uitnodiging om bewegen, camera, doelwit, rollen en aanvallen te oefenen. Bestaande saves krijgen geen nieuwe verplichte introductie. Open op het startscherm of na pauzeren **Beeld en uitleg** voor **Start de uitleg** of **Automatisch / Laag / Normaal / Hoog** beeldkwaliteit. Uitleg wordt per held bewaard; beeldkwaliteit geldt voor dit apparaat. De uitleg geeft geen extra beloningen; gewone gevechten blijven gewone voortgang opleveren.
+
+Elin, Bram, Mira, Rowan en Lyra wandelen soms een klein rondje en stoppen wanneer je nadert. Tovin doet dit na zijn redding en Mira's afgeronde opdracht. Naamplaatjes, questsymbolen, interactie en navigatie volgen hun echte positie. Gesprekken reageren met een korte begroeting op je bestaande questvoortgang.
 
 ## Bosgeest en Wortelmoeder — versie 1.10
 
@@ -94,6 +104,7 @@ Een volle plek wordt nooit door een nieuwe held vervangen. **Verwijderen** opent
 | Shift | Rennen |
 | Rechtermuis slepen | Camera draaien en kantelen; met een zwaard werkt links slepen ook |
 | Muiswiel | In- en uitzoomen |
+| Tab / Shift+Tab | Een levende vijand kiezen / terugwisselen; 1 valt het gekozen doel aan binnen bereik |
 | 1 / linkermuisknop | Zwaard: slaan; boog: vasthouden en loslaten; staf: direct een Vonkbol schieten in de richting van de muis |
 | Muis bewegen met boog | Richten met het vizier |
 | F | Beschikbare wapens wisselen; Magiër: staf → zwaard → boog (na boogtraining) → staf |
