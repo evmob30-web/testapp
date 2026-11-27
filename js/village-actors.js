@@ -124,8 +124,8 @@ function create(T,id){
   if(!tracking||previous.distanceToSquared(rig.group.position)>1){rig.resetMotion();tracking=true;}
   previous.copy(rig.group.position);elapsed+=dt;const t=elapsed+profile.phase;
   const near=player&&Number.isFinite(player.x)&&Number.isFinite(player.z)&&Math.hypot(player.x-rig.group.position.x,player.z-rig.group.position.z)<4.8;
-  const desired=talking?homeYaw:near?Math.atan2(player.x-rig.group.position.x,player.z-rig.group.position.z):homeYaw,delta=Math.atan2(Math.sin(desired-rig.group.rotation.y),Math.cos(desired-rig.group.rotation.y));rig.group.rotation.y+=clamp(delta,-dt*2.2,dt*2.2);
-  talkBlend+=(Number(talking)-talkBlend)*(1-Math.exp(-dt*6));rig.animate(t,false,0,{dt,weapon:'none'});appearance.animate(t);assets?.animate(t);
+  const walking=!!rig.group.userData.npcWalking&&!talking;const desired=walking?rig.group.userData.npcHeading:talking?homeYaw:near?Math.atan2(player.x-rig.group.position.x,player.z-rig.group.position.z):homeYaw,delta=Math.atan2(Math.sin(desired-rig.group.rotation.y),Math.cos(desired-rig.group.rotation.y));rig.group.rotation.y+=clamp(delta,-dt*2.2,dt*2.2);
+  talkBlend+=(Number(talking)-talkBlend)*(1-Math.exp(-dt*6));rig.animate(t,walking,0,{dt,weapon:'none',worldMotion:true});appearance.animate(t);assets?.animate(t);
   rig.joints.head.rotation.y+=Math.sin(t*.47)*.055;rig.joints.head.rotation.x+=Math.sin(t*3.2)*.034*talkBlend;
   rig.joints.chest.rotation.y+=Math.sin(t*1.7)*.018*talkBlend;
   if(talkBlend>.001){
