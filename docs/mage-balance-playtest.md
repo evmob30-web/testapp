@@ -110,6 +110,10 @@ in de Mage-ronde en deze hertests.
   bij herladen/respawn. Op de onderzochte basis slaagden alle 228 tests.
 - JavaScript-syntax en whitespace zijn gecontroleerd. De cacheversies van
   `core.js` en `adventure-data.js` in `index.html` zijn bijgewerkt.
+- De bestaande mobiele profielencontrole vergelijkt de HP van de laatste
+  wacht nu vóór en na een echte aanval, in plaats van met zijn oude vaste
+  105 HP. Telefoon-, tablet-, hybride input-, boog-, deur- en verdwijnende
+  corpse-scenario's zijn opnieuw uitgevoerd op de gewijzigde game.
 - Native Pointer Events in Chromium met Pixel 7-emulatie (915 × 412), plus
   bestaande toetsenbordinput voor richting/rollen. Geen fysieke Android,
   iPhone, iPad, Edge of Safari getest. Er worden geen hardware-FPS-claims gedaan.
