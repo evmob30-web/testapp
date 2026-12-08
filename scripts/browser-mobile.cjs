@@ -25,7 +25,18 @@ async function targetPoint(page,key){return page.evaluate(key=>{
  for(const v of positions){v.project(__mobileCamera);const x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;if(x<5||x>innerWidth-5||y<52||y>innerHeight-10||document.elementFromPoint(x,y)?.id!=='world')continue;const picked=__mobileTargets.pick(x,y,__mobileCamera,document.getElementById('world').getBoundingClientRect());if(picked?.key===key)return {x,y};}
  throw Error('No exposed touch pixel for '+key+' '+JSON.stringify({position:t.position,player:[__mobileState.x,__mobileState.z],camera:__mobileCamera.position.toArray()}));
  },key);}
-async function select(page,input,key){const p=await targetPoint(page,key);await input.tap(p.x,p.y);await advance(page,2);}
+async function select(page,input,key){
+ // Find an actually exposed pixel. NPCs and scenery can obscure a low corpse;
+ // use the normal camera gestures before tapping, without bypassing the picker.
+ const views=[[0,0],[0,60],[90,0],[-180,0],[90,65],[110,0],[-220,0]];let last;
+ for(const [dx,dy]of views){
+  if(dx||dy){const b=await page.evaluate(()=>({w:innerWidth,h:innerHeight})),x=b.w*.65,y=b.h*.46;await input.down(81,x,y);for(let i=1;i<=6;i++)await input.move(81,x+dx*i/6,y+dy*i/6);await input.up(81);await advance(page,18);}
+  let point;try{point=await targetPoint(page,key);}catch(error){if(!error.message.includes('No exposed touch pixel'))throw error;last=error;continue;}
+  if(dx||dy)console.log('Mobile: normal camera gesture exposed '+key);
+  await input.tap(point.x,point.y);await advance(page,2);return;
+ }
+ throw last;
+}
 async function orient(page,input,key){
  for(let attempt=0;attempt<6;attempt++){
   const delta=await page.evaluate(key=>{const t=__mobileTargets.resolve({key});if(!t)throw Error('Missing target '+key);const p=__mobileState,yaw=Math.atan2(__mobileCamera.position.x-p.x,__mobileCamera.position.z-p.z),goal=Math.atan2(p.x-t.position.x,p.z-t.position.z);return Math.atan2(Math.sin(goal-yaw),Math.cos(goal-yaw));},key);

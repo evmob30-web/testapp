@@ -2,6 +2,8 @@
 (function(){
 function createWorld(){
 const T=THREE,scene=new T.Scene();scene.background=new T.Color('#a8c4ba');scene.fog=new T.FogExp2('#adc4b1',.014);const colliders=[],cameraMeshes=[],animated=[],enemies=[],crystals=[],effects=[];
+let effectsQuality=1;
+function setEffectsQuality(value){effectsQuality=Number.isFinite(value)?Math.max(.3,Math.min(1,value)):1;}
 const mats={};function mat(color,emissive){const key=color+emissive;return mats[key]??=new T.MeshStandardMaterial({color,roughness:.95,flatShading:true,emissive:emissive||0,emissiveIntensity:emissive?.8:0});}
 function mesh(geo,color,x,y,z,parent=scene){const m=new T.Mesh(geo,typeof color==='string'?mat(color):color);m.position.set(x,y,z);parent.add(m);m.receiveShadow=true;return m;}
 const box=(w,h,d,color,x,y,z,parent)=>mesh(new T.BoxGeometry(w,h,d),color,x,y,z,parent);
@@ -56,12 +58,12 @@ function syncLoot(state){
   scene.add(group);lootMeshes.set(drop.uid,{group,crystal,ring});
  }
 }
-function burst(x,z,color='#ffe0a1',count=12){for(let i=0;i<count&&effects.length<100;i++){const m=sphere(.1+Math.random()*.1,color,x,.8+Math.random(),z);effects.push({mesh:m,vx:(Math.random()-.5)*5,vz:(Math.random()-.5)*5,vy:2+Math.random()*3,life:.6,max:.6});}}
+function burst(x,z,color='#ffe0a1',count=12){count=Math.max(1,Math.ceil(count*effectsQuality));for(let i=0;i<count&&effects.length<100;i++){const m=sphere(.1+Math.random()*.1,color,x,.8+Math.random(),z);effects.push({mesh:m,vx:(Math.random()-.5)*5,vz:(Math.random()-.5)*5,vy:2+Math.random()*3,life:.6,max:.6});}}
 const npcActors=new Map();let conversation=null;const dialogueHidden=[];
 function registerNPC(id,actor,nameplate,questMarker,camera={}){npcActors.set(id,{id,actor,nameplate,questMarker,camera:{yaw:0,forward:4.8,side:1.3,height:1.05,targetSide:.95,targetForward:-.35,...camera}});}
 registerNPC('elin',ranger,elinLabel,marker,{yaw:0,forward:4.4,side:3.2,targetSide:.89,targetForward:-.65});
 registerNPC('bram',merchant,bramLabel,null,{yaw:-.8,forward:4.8,side:1.3});
-function barkBurst(x,z,count=7,height=2.2,radius=.35){
+function barkBurst(x,z,count=7,height=2.2,radius=.35){count=Math.max(1,Math.ceil(count*effectsQuality));
  for(let i=0;i<count&&effects.length<96;i++){
   const a=i/count*Math.PI*2+Math.random()*.3,m=EmberThornGuardian.fragment(T);m.position.set(x+Math.cos(a)*radius,height+Math.random()*.2,z+Math.sin(a)*radius);m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(m);
   const speed=1.8+Math.random()*1.8,life=.65+Math.random()*.20;effects.push({mesh:m,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:2+Math.random()*2,gravity:11,life,max:life,kind:'bark',spin:3+Math.random()*4,sharedGeometry:true});
@@ -138,7 +140,7 @@ function setWeapon(name,weapon='sword'){const thorn=name==='thorn',sword=weapon=
 function setClass(id){player.setSkin(id);mageView?.setClass(id);}
 function setArmor(state){armorVisual.sync(state);}
 function setAppearance(id,classId='guardian',look){const flame=id==='flame_guardian';flameCostume.setVisible(flame);player.setSkin(flame?'flame_guardian':classId);appearance.apply(id,look);modelAssets?.setLook(id,look,classId);}
-return {barkBurst,thornImpact,registerNPC,npcActors,get conversation(){return conversation;},updateNPC,setConversation,resetActors,mageView,mageBolt,mageNova,modelAssets,scene,colliders,cameraMeshes,sigil,player,ranger,merchant,enemies,crystals,chest,warning,marker,lootMeshes,syncLoot,clearLoot,burst,update,firelight,damageText,slash,beam,magicCast,magicImpact,orb,setWeapon,setClass,setAppearance,setAmulet,setArmor,effects};
+return {setEffectsQuality,get effectsQuality(){return effectsQuality;},barkBurst,thornImpact,registerNPC,npcActors,get conversation(){return conversation;},updateNPC,setConversation,resetActors,mageView,mageBolt,mageNova,modelAssets,scene,colliders,cameraMeshes,sigil,player,ranger,merchant,enemies,crystals,chest,warning,marker,lootMeshes,syncLoot,clearLoot,burst,update,firelight,damageText,slash,beam,magicCast,magicImpact,orb,setWeapon,setClass,setAppearance,setAmulet,setArmor,effects};
 }
 window.EmberWorld={createWorld};
 })();
