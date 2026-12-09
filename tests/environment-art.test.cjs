@@ -33,11 +33,15 @@ test('nonrendered scenery proxies still stop camera rays at houses, tree crowns 
   assert.ok(hit,'camera must meet the scenery before crossing it');assert.equal(hit.object.material.visible,false);assert.equal(hit.object.parent,scene.getObjectByName('LindehaardEnvironment'));
  }
 });
-test('low quality removes small ground details and chimney smoke without changing any collision or architecture',()=>{
+test('low quality retains distributed groundcover, reduces its instance count and restores all detail without changing collision',()=>{
  const {art,colliders}=make(),before=JSON.stringify(colliders),structures=[];art.root.traverse(m=>{if(m.name.endsWith('/structure'))structures.push(m);});
- art.setQuality(.4);let hidden=0;art.root.traverse(m=>{if(m.name.endsWith('/detail')||m.name==='ChimneySmoke'){assert.equal(m.visible,false);hidden++;}});
- assert.ok(hidden>=3);assert.ok(structures.every(m=>m.visible));assert.equal(JSON.stringify(colliders),before);
- art.setQuality(.75);art.root.traverse(m=>{if(m.name.endsWith('/detail')||m.name==='ChimneySmoke')assert.equal(m.visible,true);});
+ art.setQuality(.4);let reduced=0;art.root.traverse(m=>{if(m.name.endsWith('/detail')){assert.equal(m.visible,true);assert.ok(m.count>0&&m.count<m.userData.fullCount);reduced++;}if(m.name==='ChimneySmoke')assert.equal(m.visible,false);});
+ assert.ok(reduced>=3);assert.ok(structures.every(m=>m.visible));assert.equal(JSON.stringify(colliders),before);
+ // The inexpensive grass subset still spans both sides and the full forest route.
+ const grass=art.root.getObjectByName('Scenery:grass/grass/detail'),matrix=new T.Matrix4(),points=[];
+ for(let i=0;i<grass.count;i++){grass.getMatrixAt(i,matrix);points.push(new T.Vector3().setFromMatrixPosition(matrix));}
+ assert.ok(points.some(p=>p.x< -3&&p.z< -40)&&points.some(p=>p.x>3&&p.z>10));
+ art.setQuality(.75);art.root.traverse(m=>{if(m.name.endsWith('/detail')){assert.equal(m.visible,true);assert.equal(m.count,m.userData.fullCount);}if(m.name==='ChimneySmoke')assert.equal(m.visible,true);});
 });
 test('grass grows from the existing ground height and introduces no competing flat ground surface',()=>{
  const {art}=make();let checked=0;instances(art.root,(m,matrix)=>{
