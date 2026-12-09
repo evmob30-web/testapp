@@ -14,8 +14,8 @@ test('armor has five compatible slots, starter items and safe save restoration',
  assert.ok(s.armorOwned.includes('wanderer_chest'));
  assert.ok(s.armorOwned.includes('wanderer_boots'));
  assert.equal(root.EmberEquipment.equip(s,'ember_chest'),false);
- assert.equal(root.EmberEquipment.equip(s,'wanderer_chest'),true);
  assert.equal(s.armorEquipped.chest,'wanderer_chest');
+ assert.equal(s.armorEquipped.feet,'wanderer_boots');
  const copy=root.RPG.restore(JSON.stringify(s));
  assert.equal(copy.armorEquipped.chest,'wanderer_chest');
  assert.equal(copy.classId,'ranger');
@@ -31,7 +31,7 @@ test('buy, equip and remove armor gives bounded one-time stat bonuses',()=>{
  root.EmberEquipment.clean(s);
  const initialHP=root.RPG.maxHp(s),initialDamage=root.RPG.damage(s);
  assert.equal(root.EmberEquipment.equip(s,'wanderer_chest'),true);
- assert.equal(root.RPG.maxHp(s),initialHP+10);
+ assert.equal(root.RPG.maxHp(s),initialHP-10);
  assert.equal(root.EmberEquipment.equip(s,'wanderer_chest'),true);
  assert.equal(root.RPG.maxHp(s),initialHP);
  assert.equal(root.EmberEquipment.buy(s,'ember_gloves'),false);
@@ -61,7 +61,6 @@ test('equipped pieces render visibly on correct Three.js bone joints',()=>{
  const rig=root.EmberCharacterRig.create(THREE);
  const view=root.EmberEquipment.attach(THREE,rig);
  const s=root.RPG.fresh();root.EmberEquipment.clean(s);
- for(const id of ['wanderer_chest','wanderer_boots'])root.EmberEquipment.equip(s,id);
  view.sync(s);
  assert.ok(view.groups.wanderer_chest.userData.meshes.every(m=>m.visible));
  assert.ok(view.groups.wanderer_boots.userData.meshes.every(m=>m.visible));
@@ -77,4 +76,22 @@ test('equipped pieces render visibly on correct Three.js bone joints',()=>{
  assert.ok(before.distanceTo(after)>.01);
  root.EmberEquipment.equip(s,'wanderer_chest');view.sync(s);
  assert.ok(view.groups.wanderer_chest.userData.meshes.every(m=>!m.visible));
+});
+
+test('new heroes start at full armored HP with their own class weapon, without extra XP or currency',()=>{
+ for(const [id,hp,weapon] of [['guardian',115,'sword'],['mage',90,'staff'],['ranger',100,'bow']]){
+  const s=root.RPG.fresh(id);assert.equal(s.hp,hp);assert.equal(s.hp,root.RPG.maxHp(s));assert.equal(s.weapon,weapon);assert.equal(s.gold,0);assert.equal(s.xp,0);assert.equal(s.potions,3);assert.equal(s.armorOwned.length,2);
+  assert.equal(s.armorEquipped.chest,'wanderer_chest');assert.equal(s.armorEquipped.feet,'wanderer_boots');assert.equal(s.armorEquipped.head,null);
+  root.EmberEquipment.clean(s);root.EmberEquipment.syncRewards(s);assert.equal(s.armorOwned.length,2);assert.equal(root.RPG.maxHp(s),hp);
+ }
+});
+test('old saves keep empty slots, custom armor and exact HP, including saves without armor fields',()=>{
+ const s=root.RPG.fresh('mage');s.hp=41;s.gold=73;s.xp=19;s.armorOwned.push('ember_chest');s.armorEquipped.chest='ember_chest';s.armorEquipped.feet=null;
+ const loaded=root.RPG.restore(JSON.stringify(s));assert.equal(loaded.armorEquipped.chest,'ember_chest');assert.equal(loaded.armorEquipped.feet,null);assert.equal(loaded.hp,41);assert.equal(loaded.gold,73);assert.equal(loaded.xp,19);
+ delete s.armorEquipped;delete s.armorOwned;const legacy=root.RPG.restore(s);assert.equal(legacy.armorEquipped.chest,null);assert.equal(legacy.armorEquipped.feet,null);assert.equal(legacy.hp,41);
+ delete s.hp;assert.equal(root.RPG.restore(s).hp,75,'a partial legacy save retains the old base-health fallback');
+});
+test('removing starter armor survives reload and never changes another character or a new hero',()=>{
+ const a=root.RPG.fresh(),b=root.RPG.fresh('ranger');root.EmberEquipment.equip(a,'wanderer_chest');root.EmberEquipment.equip(a,'wanderer_boots');a.hp=57;
+ const loaded=root.RPG.restore(a);assert.equal(loaded.armorEquipped.chest,null);assert.equal(loaded.armorEquipped.feet,null);assert.equal(loaded.hp,57);assert.equal(b.armorEquipped.chest,'wanderer_chest');assert.equal(root.RPG.fresh().hp,115);
 });

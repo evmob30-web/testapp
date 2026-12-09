@@ -47,12 +47,11 @@ test('pickup, equip, compare, save, unequip and sell',()=>{
 });
 test('legacy armor and randomized gear never stack in the same slot',()=>{
  const s=root.RPG.fresh();armor.clean(s);
- armor.equip(s,'wanderer_chest');
  const baseline=root.RPG.maxHp(s);
  s.lootBag=[{uid:1,base:'ember_chest',rarity:'rare',affix:'vitality'}];s.lootSequence=1;
  assert.equal(loot.equip(s,1),true);
  assert.equal(s.armorEquipped.chest,null);
- assert.equal(root.RPG.maxHp(s),root.RPG.classConfig(s).hp+loot.itemStats(s.lootBag[0]).hp);
+ assert.equal(root.RPG.maxHp(s),baseline-armor.items.wanderer_chest.hp+loot.itemStats(s.lootBag[0]).hp);
  armor.equip(s,'wanderer_chest');
  assert.equal(s.lootEquipped.chest,null);
  assert.equal(root.RPG.maxHp(s),baseline);

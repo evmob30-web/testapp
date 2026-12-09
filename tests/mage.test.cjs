@@ -4,7 +4,7 @@ const env={THREE};env.window=env;vm.createContext(env);
 for(const file of ['core','loot','equipment','hero-art','character-rig','mage'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js',file+'.js'),'utf8'),env);
 const {RPG,EmberMage:mage}=env;
 test('mage is a distinct third class and legacy classes keep their own loadouts',()=>{
- const s=RPG.fresh('mage');assert.equal(s.classId,'mage');assert.equal(s.weapon,'staff');assert.equal(s.hp,75);assert.equal(s.mana,100);assert.equal(s.bowUnlocked,false);assert.equal(RPG.classConfig(s).skill.kind,'frost');
+ const s=RPG.fresh('mage');assert.equal(s.classId,'mage');assert.equal(s.weapon,'staff');assert.equal(s.hp,90);assert.equal(s.mana,100);assert.equal(s.bowUnlocked,false);assert.equal(RPG.classConfig(s).skill.kind,'frost');
  assert.equal(RPG.fresh('guardian').weapon,'sword');assert.equal(RPG.fresh('ranger').weapon,'bow');assert.equal(RPG.restore({version:1,gold:72,quest:2}).classId,'guardian');
  assert.equal(RPG.setWeapon(RPG.fresh('ranger'),'staff'),false);assert.equal(RPG.setWeapon(RPG.fresh('guardian'),'staff'),false);
 });

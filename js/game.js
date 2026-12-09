@@ -116,7 +116,7 @@ for(const key of ['skin',...Object.keys(RPG.defaultAppearance())]){
 $('creator-left').onclick=()=>creatorPreview?.rotate(-Math.PI/6);
 $('creator-right').onclick=()=>creatorPreview?.rotate(Math.PI/6);
 $('customize').onclick=editAppearance;
-for(const c of Object.values(RPG.classes)){const b=document.createElement('button');b.type='button';b.id='class-'+c.id;b.className='class-card';b.setAttribute('aria-pressed','false');const name=document.createElement('strong');name.textContent=c.name;const description=document.createElement('span');description.textContent=c.description;const stats=document.createElement('small');stats.textContent=c.hp+' gezondheid · '+c.loadoutDescription;b.appendChild(name);b.appendChild(description);b.appendChild(stats);b.onclick=()=>selectClass(c.id);$('class-options').appendChild(b);}
+for(const c of Object.values(RPG.classes)){const b=document.createElement('button');b.type='button';b.id='class-'+c.id;b.className='class-card';b.setAttribute('aria-pressed','false');const name=document.createElement('strong');name.textContent=c.name;const description=document.createElement('span');description.textContent=c.description;const stats=document.createElement('small');stats.textContent=EmberEquipment.freeStarter.reduce((hp,id)=>hp+EmberEquipment.items[id].hp,c.hp)+' gezondheid met startpantser · '+c.loadoutDescription;b.appendChild(name);b.appendChild(description);b.appendChild(stats);b.onclick=()=>selectClass(c.id);$('class-options').appendChild(b);}
 $('class-start').onclick=()=>{
  if(mode!=='class-select'||characters.locked)return;
  if(editingAppearance){state.skinId=selectedSkin;state.appearance=RPG.normalizeAppearance(selectedAppearance);save($('character-name').value);closeClass();loadout();updateHud();return;}
