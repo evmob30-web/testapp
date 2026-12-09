@@ -31,7 +31,7 @@ function create(doc,callbacks){
  }
  function renderLoot(state,spawnId){
   const spawn=E.spawnDefinitions.get(spawnId),rows=E.available(state.encounters,state.journal,spawnId);$('corpse-loot-list').replaceChildren();if(!spawn||!rows.length)return 0;
-  $('corpse-loot-title').textContent=spawn.stats.name;$('corpse-loot-level').textContent='Niveau '+spawn.stats.level+' · Jouw buit';
+  $('corpse-loot-title').textContent=spawn.stats.name;$('corpse-loot-level').textContent='Niveau '+state.encounters.spawns[spawnId].level+' · Jouw buit';
   rows.forEach((entry,index)=>{
    const stats=entry.kind==='equipment'?root.EmberLoot.itemStats(entry.gear):null,item=stats?{name:stats.name,icon:'♜',rarity:entry.gear.rarity}:D.items[entry.itemId],button=el('button',undefined,'corpse-loot-row');button.type='button';button.id='loot-entry-'+index;button.dataset.lootId=entry.id;button.dataset.kind=entry.kind;button.dataset.rarity=item.rarity;button.setAttribute('aria-label','Verzamel '+item.name+' ×'+entry.quantity);
    const words=el('span',undefined,'loot-item-words');append(words,el('strong',item.name),el('small',entry.kind==='quest'?'Questitem · '+Q.definitions.get(entry.questId).title:entry.kind==='currency'?'Goudstukken':root.EmberLoot.rarity[item.rarity]?.name||'Gewoon'));

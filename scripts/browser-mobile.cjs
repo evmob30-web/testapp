@@ -24,7 +24,7 @@ async function advance(page,n=1){await page.evaluate(n=>__advance(n),n);}
 async function targetPoint(page,key){return page.evaluate(key=>{
  const t=__mobileTargets.resolve({key});if(!t)throw Error('Unavailable target '+key);const positions=[];for(const object of t.objects()){if(object)positions.push(new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3()));}
  for(const height of [1.4,2.2,.4,.18,.7,3,4.1,4.6])for(const offset of [0,-.28,.28])positions.push(new THREE.Vector3(t.position.x+offset,height,t.position.z));
- for(const v of positions){v.project(__mobileCamera);const x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;if(x<5||x>innerWidth-5||y<52||y>innerHeight-10||document.elementFromPoint(x,y)?.id!=='world')continue;const picked=__mobileTargets.pick(x,y,__mobileCamera,document.getElementById('world').getBoundingClientRect());if(picked?.key===key)return {x,y};}
+ for(const v of positions){v.project(__mobileCamera);const x=Math.round((v.x+1)*innerWidth/2),y=Math.round((1-v.y)*innerHeight/2);if(x<5||x>innerWidth-5||y<52||y>innerHeight-10||document.elementFromPoint(x,y)?.id!=='world')continue;const picked=__mobileTargets.pick(x,y,__mobileCamera,document.getElementById('world').getBoundingClientRect());if(picked?.key===key)return {x,y};}
  throw Error('No exposed touch pixel for '+key+' '+JSON.stringify({position:t.position,player:[__mobileState.x,__mobileState.z],camera:__mobileCamera.position.toArray()}));
  },key);}
 async function select(page,input,key){
@@ -35,7 +35,7 @@ async function select(page,input,key){
   if(dx||dy){const b=await page.evaluate(()=>({w:innerWidth,h:innerHeight})),x=b.w*.65,y=b.h*.46;await input.down(81,x,y);for(let i=1;i<=6;i++)await input.move(81,x+dx*i/6,y+dy*i/6);await input.up(81);await advance(page,18);}
   let point;try{point=await targetPoint(page,key);}catch(error){if(!error.message.includes('No exposed touch pixel'))throw error;last=error;continue;}
   if(dx||dy)console.log('Mobile: normal camera gesture exposed '+key);
-  await input.tap(point.x,point.y);await advance(page,2);return;
+  await input.tap(point.x,point.y);await advance(page,2);if(await page.evaluate(key=>__mobileTargets.selected?.key===key||!__mobileTargets.resolve({key}),key))return;last=Error('Native touch did not select '+key);
  }
  throw last;
 }
@@ -66,8 +66,8 @@ async function run(browser,errors){
   for(let kill=0;kill<24;kill++){
    const progress=await page.evaluate(()=>EmberQuests.progress(__mobileState.journal,'wolf_plague','teeth'));if(progress>=10)break;
    if(kill){await page.evaluate(()=>{const e=__mobileState.encounters.spawns['gray-east-1'];EmberEncounters.tick(__mobileState.encounters,Math.max(0,e.respawnAt-__mobileState.encounters.clock)+.1);});await advance(page,2);}
-   await orient(page,input,'enemy:gray-east-1');await select(page,input,'enemy:gray-east-1');const before=await page.evaluate(()=>__mobileState.encounters.spawns['gray-east-1'].hp);if(before!==55)throw Error('Unexpected wolf fixture health');await input.element('attack');await settle(page);await advance(page,24);
-   if(await page.evaluate(()=>__mobileState.encounters.spawns['gray-east-1'].status)!=='dead')throw Error('Auto approach/real attack did not defeat the wolf: '+JSON.stringify(await page.evaluate(()=>({nav:__mobileNavigation.state,hp:__mobileState.encounters.spawns['gray-east-1'].hp,toast:document.getElementById('toast').textContent}))));
+   await orient(page,input,'enemy:gray-east-1');await select(page,input,'enemy:gray-east-1');const health=await page.evaluate(()=>({actual:__mobileState.encounters.spawns['gray-east-1'].hp,expected:EmberEncounters.statsFor('gray-east-1',__mobileState.encounters.spawns['gray-east-1'].level).maxHp}));if(health.actual!==health.expected)throw Error('Unexpected scaled wolf health');for(let strike=0;strike<10&&await page.evaluate(()=>__mobileState.encounters.spawns['gray-east-1'].status==='alive');strike++){if(await page.evaluate(()=>__mobileState.hp<160&&__mobileState.potions>0))await input.element('heal');if(await page.evaluate(()=>document.getElementById('magic').dataset.availability==='ready'))await input.element('magic');await input.element('attack');await settle(page);await advance(page,30);}
+   if(await page.evaluate(()=>__mobileState.encounters.spawns['gray-east-1'].status)!=='dead')throw Error('Auto approach/real attack did not defeat the wolf: '+JSON.stringify(await page.evaluate(()=>({nav:__mobileNavigation.state,selected:__mobileTargets.selected?.key,position:[__mobileState.x,__mobileState.z],target:__mobileWorld.enemies.filter(e=>e.id==='gray-east-1').map(e=>({position:e.mesh.position.toArray(),hp:e.hp,visible:e.mesh.visible})),hp:__mobileState.encounters.spawns['gray-east-1'].hp,heroHp:__mobileState.hp,toast:document.getElementById('toast').textContent}))));
    // The first corpse is deliberately approached from outside loot range using real joystick input.
    if(kill===0){await input.down(1,cx,cy);await input.move(1,cx,cy+38);await advance(page,23);await input.up(1);await advance(page,2);}
    await orient(page,input,'corpse:gray-east-1');await select(page,input,'corpse:gray-east-1');await settle(page);if(await page.locator('#corpse-loot').isHidden())throw Error('Corpse tap did not open loot');

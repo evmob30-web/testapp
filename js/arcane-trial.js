@@ -75,7 +75,7 @@ function create(world){
    boss.visual.signal(null);
    if(event.kind==='lance'){const end=lanceEnd(event);world.beam?.(event.origin.x,event.origin.z,end.x,end.z);world.magicImpact(event.origin.x,event.origin.z,'#b9b9ff',.5);}
    else world.magicImpact(event.aim.x,event.aim.z,'#edb37d',1);
-   if(attackHits(event,s))takeDamage(attacks[event.kind].damage);root.EmberAudio.play('spell');
+   if(attackHits(event,s))takeDamage(root.EmberEncounters.attackDamage(boss,attacks[event.kind].damage));root.EmberAudio.play('spell');
   }
   lance.visible=fight.phase==='warning'&&fight.kind==='lance';nova.visible=fight.phase==='warning'&&fight.kind==='nova';
   if(lance.visible){const end=lanceEnd(fight);lance.position.set(fight.origin.x,0,fight.origin.z);lance.rotation.y=Math.atan2(end.x-fight.origin.x,end.z-fight.origin.z);}

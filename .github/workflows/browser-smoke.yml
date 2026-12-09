@@ -16,6 +16,7 @@ on:
       - 'scripts/browser-mage-training.cjs'
       - 'scripts/browser-arcane-trial.cjs'
       - 'scripts/browser-mobile*.cjs'
+      - 'scripts/browser-scaling-rewards.cjs'
       - 'style.css'
       - '.github/workflows/browser-smoke.yml'
 jobs:

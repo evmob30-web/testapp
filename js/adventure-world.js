@@ -26,9 +26,10 @@ function create(world){
  }
  function reset(){for(const id of [...bodies.keys()])removeBody(id);}
  function bind(enemy,current,spawn){
-  enemy.visual?.reset();enemy.instanceId=current.instanceId;enemy.spawnId=spawn.id;enemy.enemyType=spawn.enemyType;enemy.level=spawn.stats.level;enemy.definition=spawn.stats;enemy.name=spawn.stats.name;enemy.max=spawn.stats.hp;enemy.hp=current.hp;enemy.damage=spawn.stats.damage;enemy.speed=spawn.stats.speed;enemy.mesh.position.set(current.x,0,current.z);enemy.mesh.scale.setScalar(1);enemy.mesh.rotation.x=enemy.mesh.rotation.z=0;
+  enemy.visual?.reset();enemy.instanceId=current.instanceId;enemy.spawnId=spawn.id;enemy.enemyType=spawn.enemyType;applyStats(enemy,current,spawn);enemy.speed=spawn.stats.speed;enemy.mesh.position.set(current.x,0,current.z);enemy.mesh.scale.setScalar(1);enemy.mesh.rotation.x=enemy.mesh.rotation.z=0;
   Object.assign(enemy,{attack:1,windup:0,flash:0,stagger:0,chill:0,pattern:0,alertTimer:0,focusUntil:0,pendingAttack:null,telegraph:0,dodgeTime:0,dodgeCooldown:0,dodgeVector:null,lastX:current.x,lastZ:current.z});if(enemy.warningMesh)enemy.warningMesh.visible=false;if(enemy.chillHalo)enemy.chillHalo.visible=false;
  }
+ function applyStats(enemy,current,spawn){const stats=E.statsFor(spawn.id,current.level);enemy.level=stats.level;enemy.definition=spawn.stats;enemy.name=spawn.stats.name;enemy.max=stats.maxHp;enemy.hp=current.hp;enemy.damage=stats.damage;}
  function makeBody(enemy,current,state){
   let model,fallback=false;
   if(enemy.visual?.defeat){
@@ -41,9 +42,13 @@ function create(world){
  }
  function reconcile(state,force=false){
   if(force)reset();
+  E.setPlayerLevel(state.encounters,state.level);
   for(const enemy of world.enemies){
    const spawn=E.spawnDefinitions.get(enemy.id),current=state.encounters.spawns[enemy.id];if(!spawn||!current)continue;
+   const fighting=!force&&enemy.instanceId===current.instanceId&&enemy.mesh.visible&&(enemy.windup>0||!!enemy.pendingAttack||root.EmberEnemyAI?.active(enemy,state.x,state.z));
+   const rescaled=E.prepare(state.encounters,enemy.id,state.level,fighting);
    if(force||enemy.instanceId!==current.instanceId){removeBody(enemy.id);bind(enemy,current,spawn);}
+   else if(rescaled)applyStats(enemy,current,spawn);
    enemy.dead=current.status==='dead';enemy.mesh.visible=!enemy.dead&&spawn.area===state.area&&root.RPG.enemyVisible(state,enemy);
    const loot=E.available(state.encounters,state.journal,enemy.id),show=enemy.dead&&loot.length>0&&spawn.area===state.area;
    if(show){const entry=bodies.get(enemy.id);if(!entry||entry.instanceId!==current.instanceId){removeBody(enemy.id);makeBody(enemy,current,state);}}
