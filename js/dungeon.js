@@ -36,8 +36,8 @@ function create(world){
  const e={...data,area:'roots',visual,mesh:g,hp:data.hp,max:data.hp,homeX:data.x,homeZ:data.z,attack:1,windup:0,flash:0,pattern:0,lastX:data.x,lastZ:data.z};enemies.push(e);world.enemies.push(e);
  }
  const forestNodes=scene.children.filter(n=>n!==group&&n!==entrance&&n!==world.player.group&&!n.isLight&&!enemies.some(e=>e.mesh===n));
- const hemisphere=scene.children.find(n=>n.isHemisphereLight),sun=scene.children.find(n=>n.isDirectionalLight);const baseColor=scene.background.clone(),baseFog=scene.fog;
- function setArea(area){const inside=area==='roots';group.visible=inside;entrance.visible=!inside;for(const n of forestNodes)n.visible=!inside;scene.background=inside?new T.Color('#263637'):baseColor;scene.fog=inside?new T.FogExp2('#263637',.022):baseFog;if(hemisphere)hemisphere.intensity=inside?1.3:2.15;if(sun)sun.intensity=inside?.65:2.6;}
+ const hemisphere=scene.children.find(n=>n.isHemisphereLight),sun=scene.children.find(n=>n.isDirectionalLight);const baseColor=scene.background.clone(),baseFog=scene.fog,baseHemisphere=hemisphere?.intensity,baseSun=sun?.intensity;
+ function setArea(area){const inside=area==='roots';group.visible=inside;entrance.visible=!inside;for(const n of forestNodes)n.visible=!inside;scene.background=inside?new T.Color('#263637'):baseColor;scene.fog=inside?new T.FogExp2('#263637',.022):baseFog;if(hemisphere)hemisphere.intensity=inside?1.3:baseHemisphere;if(sun)sun.intensity=inside?.65:baseSun;}
  function sync(s){const unlocked=RPG.questVisibility(s).dungeon,inside=s.area==='roots'&&unlocked;group.visible=inside;entrance.visible=s.area==='valley'&&unlocked;gate.visible=inside&&!s.gateOpen;key.visible=inside&&!s.caveKey;amulet.visible=inside&&s.kills.includes('rootboss')&&!s.amulet;halo.visible=amulet.visible;portal.material.emissiveIntensity=s.dungeon>0?1.5:.35;}
  function update(dt,time,s){key.rotation.y=time;amulet.rotation.y=time*.8;amulet.position.y=2+Math.sin(time*2)*.12;halo.position.y=amulet.position.y;halo.rotation.z=time*.3;}
  setArea('valley');return {group,gate,key,amulet,entrance,exit,enemies,rooms,setArea,sync,update};

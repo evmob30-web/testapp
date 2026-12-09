@@ -12,6 +12,7 @@ const mobileProfilesBrowser=require('./browser-mobile-profiles.cjs');
 const scalingRewardsBrowser=require('./browser-scaling-rewards.cjs');
 const thornBalanceBrowser=require('./browser-thorn-balance.cjs');
 const starterArmorBrowser=require('./browser-starter-armor.cjs');
+const environmentBrowser=require('./browser-environment.cjs');
 async function currentState(page){return page.evaluate(()=>{const roster=JSON.parse(localStorage.getItem('emberwild-characters-v1'));return roster?.slots[roster.active]?.state;});}
 async function continueHero(page,index=0){await page.locator('#play').click();await page.locator('#character-play-'+index).click();}
 async function observeForest(page){await page.addInitScript(()=>{
@@ -93,6 +94,7 @@ async function checkGrove(browser,errors){
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.EMBERWILD_CHROMIUM_PATH?{executablePath:process.env.EMBERWILD_CHROMIUM_PATH}:{}),args:['--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ if(process.argv.includes('--environment-only')){const errors=[];try{await environmentBrowser.run(browser,errors);console.log('Environment',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--starter-only')){const errors=[];try{await starterArmorBrowser.run(browser,errors);console.log('Starter armor',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--polish-only')){const errors=[];try{await polishBrowser.run(browser,errors);console.log('Polish',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--quest-guide-only')){const errors=[];try{await questGuideBrowser.run(browser,errors);console.log('Quest guide',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
@@ -393,6 +395,7 @@ async function checkGrove(browser,errors){
  await scalingRewardsBrowser.run(browser,errors);
  await thornBalanceBrowser.run(browser,errors);
  await starterArmorBrowser.run(browser,errors);
+ await environmentBrowser.run(browser,errors);
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){
  // The embedded assets must also work when index.html is opened directly, without HTTP.
