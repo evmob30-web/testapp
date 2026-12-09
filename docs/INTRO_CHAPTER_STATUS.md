@@ -7,6 +7,14 @@ Het afronden en bewaren van dit hoofdstuk werkt in deze gecontroleerde rondes.
 
 > Deze volledige rondes zijn uitgevoerd vóór de levelschaling en classwapens. Ze bewijzen niet de complete balans van de nieuwe schaling. [Actuele wijziging en gerichte controles](ENEMY_SCALING_REWARDS.md).
 
+## Actuele balansronde met levelschaling
+
+De hoofdroute is op 9 december 2026 opnieuw met alle drie de classes gespeeld,
+en na een gerichte Doornwachter-aanpassing nogmaals herhaald. Alle zes rondes
+eindigden zonder sterfgevallen. [Actuele meetresultaten, opslagcontroles en
+beperkingen](CHAPTER_BALANCE.md). De tabellen hieronder blijven het historische
+verslag van de eerdere rondes vóór de levelschaling.
+
 ## Volledige speelrondes
 
 | Class | Onderzochte basis | Eindniveau / XP | Goud | Dranken over | Sterfgevallen | Herladen |

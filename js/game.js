@@ -449,7 +449,7 @@ function update(dt){villageLife?.update(dt,state);EmberEncounters.tick(state.enc
   }
  }
  world.warning.visible=false;trial.update(dt,time,state,takeDamage);
- for(const e of world.enemies){if(!e.mesh.visible||e.arcaneTrial)continue;e.attack-=dt;EmberEnemyAI.tick(e,dt);EmberMage.tickEnemy(e,dt);if(e.flash>0){e.flash=Math.max(0,e.flash-dt);const pulse=Math.sin((1-e.flash/.22)*Math.PI)*Math.exp(-(1-e.flash/.22)*2),strength=e.boss?.035:.11;if(!e.visual){e.mesh.scale.setScalar(1+pulse*(e.boss?.025:.065));e.mesh.rotation.x=pulse*strength*(e.hitTiltX||0);e.mesh.rotation.z=pulse*strength*(e.hitTiltZ||0);}}if(e.stagger>0)e.stagger=Math.max(0,e.stagger-dt);const pos=e.mesh.position,ex=state.x-pos.x,ez=state.z-pos.z,d=Math.hypot(ex,ez),homeDist=Math.hypot(state.x-e.homeX,state.z-e.homeZ),aggro=EmberEnemyAI.active(e,state.x,state.z);if(e.spirit){
+ for(const e of world.enemies){if(!e.mesh.visible||e.arcaneTrial)continue;e.attack-=dt;EmberEnemyAI.tick(e,dt);EmberMage.tickEnemy(e,dt);if(e.flash>0){e.flash=Math.max(0,e.flash-dt);const pulse=Math.sin((1-e.flash/.22)*Math.PI)*Math.exp(-(1-e.flash/.22)*2),strength=e.boss?.035:.11;if(!e.visual){e.mesh.scale.setScalar(1+pulse*(e.boss?.025:.065));e.mesh.rotation.x=pulse*strength*(e.hitTiltX||0);e.mesh.rotation.z=pulse*strength*(e.hitTiltZ||0);}}if(e.stagger>0)e.stagger=Math.max(0,e.stagger-dt);const pos=e.mesh.position,ex=state.x-pos.x,ez=state.z-pos.z,d=Math.hypot(ex,ez),homeDist=Math.hypot(state.x-e.homeX,state.z-e.homeZ),aggro=EmberEnemyAI.active(e,state.x,state.z,state.quest);if(e.spirit){
   if(e.pendingAttack==='orb'){
    if(e.telegraph<=0){e.pendingAttack=null;e.visual?.attack('orb');const dd=Math.hypot(state.x-pos.x,state.z-pos.z);
      if(dd>.01&&dd<=25){projectiles.push({mesh:world.orb(pos.x,pos.z),x:pos.x,z:pos.z,vx:(state.x-pos.x)/dd*8,vz:(state.z-pos.z)/dd*8,life:3,damage:EmberEncounters.attackDamage(e,14)});world.burst(pos.x,pos.z,'#d3bbff',6);}
@@ -462,7 +462,16 @@ function update(dt){villageLife?.update(dt,state);EmberEncounters.tick(state.enc
   }else{const hx=e.homeX-pos.x,hz=e.homeZ-pos.z,h=Math.hypot(hx,hz);if(h>.1){if(e.visual)e.mesh.rotation.y=EmberCombat.turnToward(e.mesh.rotation.y,Math.atan2(hx,hz),dt*4);pos.x+=hx/h*2*dt*EmberMage.movementScale(e);pos.z+=hz/h*2*dt*EmberMage.movementScale(e);}}
   continue;
  }
- if(e.windup>0){e.windup-=dt;world.warning.position.set(pos.x,.05,pos.z);world.warning.visible=true;world.warning.scale.setScalar(e.rootBoss?(e.pattern===1?.5:5.2/4.6):1);world.warning.material.color.set(e.rootBoss&&e.pattern===1?'#c8a4ea':'#f0a167');if(e.windup<=0){e.visual?.attack(e.rootBoss&&e.pattern===1?'salvo':'slam');if(e.id==='boss')world.thornImpact(pos.x,pos.z);if(e.rootBoss&&e.pattern===1){const angle=e.castAngle;for(const offset of [-.3,0,.3]){const a=angle+offset;projectiles.push({mesh:world.orb(pos.x,pos.z),x:pos.x,z:pos.z,vx:Math.sin(a)*9,vz:Math.cos(a)*9,life:3,damage:EmberEncounters.attackDamage(e,18)});}EmberAudio.play('magic');}else if(d<(e.rootBoss?5.2:4.6)){if(takeDamage(EmberEncounters.attackDamage(e,e.rootBoss?36:30)))world.burst(state.x,state.z,'#da9a88',6);}}continue;}
+ if(e.windup>0){
+  const pulse=e.pendingAttack==='thorn-pulse',point=pulse?e.attackTarget:pos;
+  e.windup-=dt;world.warning.position.set(point.x,.05,point.z);world.warning.visible=true;world.warning.scale.setScalar(pulse?EmberEnemyAI.thornPulse.radius/4.6:e.rootBoss?(e.pattern===1?.5:5.2/4.6):1);world.warning.material.color.set(e.rootBoss&&e.pattern===1?'#c8a4ea':'#f0a167');
+  if(e.windup<=0){
+   e.visual?.attack(e.rootBoss&&e.pattern===1?'salvo':'slam');if(e.id==='boss')world.thornImpact(point.x,point.z);
+   if(pulse){e.pendingAttack=null;e.attackTarget=null;if(Math.hypot(state.x-point.x,state.z-point.z)<EmberEnemyAI.thornPulse.radius){if(takeDamage(EmberEncounters.attackDamage(e,30)))world.burst(state.x,state.z,'#da9a88',6);}}
+   else if(e.rootBoss&&e.pattern===1){const angle=e.castAngle;for(const offset of [-.3,0,.3]){const a=angle+offset;projectiles.push({mesh:world.orb(pos.x,pos.z),x:pos.x,z:pos.z,vx:Math.sin(a)*9,vz:Math.cos(a)*9,life:3,damage:EmberEncounters.attackDamage(e,18)});}EmberAudio.play('magic');}
+   else if(d<(e.rootBoss?5.2:4.6)){if(takeDamage(EmberEncounters.attackDamage(e,e.rootBoss?36:30)))world.burst(state.x,state.z,'#da9a88',6);}
+  }continue;
+ }
 
  if(e.pendingAttack==='melee'){
   if(e.telegraph<=0){e.pendingAttack=null;e.visual?.attack();const reach=EmberEnemyAI.config(e).range+.35;
@@ -473,6 +482,8 @@ function update(dt){villageLife?.update(dt,state);EmberEncounters.tick(state.enc
  if(aggro){
   pos.y=e.boss||e.visual?0:Math.sin(time*9)*.06;
   if(e.stagger>0)continue;
+  const pulse=e.id==='boss'&&e.thornPulseCooldown<=0?EmberEnemyAI.planThornPulse(e,state.x,state.z,clearLineFrom(pos,state)):null;
+  if(pulse){e.pendingAttack='thorn-pulse';e.attackTarget=pulse.target;e.windup=pulse.windup;e.thornPulseCooldown=pulse.cooldown;e.attack=pulse.cooldown;world.damageText('WORTELGREEP',pos.x,pos.z,'#ffdca1');continue;}
   e.mesh.rotation.y=e.mesh.userData.actor==='wolf'?EmberCombat.turnToward(e.mesh.rotation.y,Math.atan2(ex,ez),dt*7):Math.atan2(ex,ez);
   if(!e.boss){
    const evade=EmberEnemyAI.dodgeArrow(e,arrows);if(evade){e.dodgeVector=evade;world.burst(pos.x,pos.z,'#b2dfd1',3);}

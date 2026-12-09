@@ -7,12 +7,19 @@ const profiles={
  boss:{sight:16,leash:21,range:3.5,windup:1.15,cooldown:3,group:0,flank:0}
 };
 function type(e){return e.boss?'boss':e.spirit?'spirit':'wolf';}
+const thornPulse=Object.freeze({minRange:6.5,range:24,radius:2.6,windup:1.15,cooldown:4.5});
 function config(e){return profiles[type(e)];}
+function planThornPulse(e,px,pz,lineClear=true){
+ if(!e.boss||e.id!=='boss'||e.attack>0||e.windup>0||e.pendingAttack||e.thornPulseCooldown>0||!lineClear||!Number.isFinite(px)||!Number.isFinite(pz))return null;
+ const d=Math.hypot(px-e.mesh.position.x,pz-e.mesh.position.z);if(d<=thornPulse.minRange||d>thornPulse.range)return null;
+ return {target:{x:px,z:pz},...thornPulse};
+}
 function ensure(e){
  if(!Number.isFinite(e.alertTimer))e.alertTimer=0;
  if(!Number.isFinite(e.dodgeCooldown))e.dodgeCooldown=0;
  if(!Number.isFinite(e.dodgeTime))e.dodgeTime=0;
  if(!Number.isFinite(e.telegraph))e.telegraph=0;
+ if(!Number.isFinite(e.thornPulseCooldown))e.thornPulseCooldown=0;
  if(!Number.isFinite(e.flankSide))e.flankSide=(Number(String(e.id).match(/\d+$/)?.[0]||0)%2)?1:-1;
 }
 function notifyHit(enemy,enemies,playerX,playerZ){
@@ -26,16 +33,18 @@ function notifyHit(enemy,enemies,playerX,playerZ){
   ensure(ally);ally.alertTimer=Math.max(ally.alertTimer,5.5);
  }
 }
-function active(e,playerX,playerZ){
+function active(e,playerX,playerZ,storyQuest=0){
  const p=config(e),d=Math.hypot(playerX-e.mesh.position.x,playerZ-e.mesh.position.z);
  const homeD=Math.hypot(playerX-e.homeX,playerZ-e.homeZ);
- return d<p.sight&&homeD<p.leash||e.alertTimer>0&&d<=32;
+ const challenge=e.id==='boss'&&e.boss&&storyQuest>=3;
+ return d<(challenge?25:p.sight)&&homeD<(challenge?30:p.leash)||e.alertTimer>0&&d<=32;
 }
 function tick(e,dt){
  ensure(e);e.alertTimer=Math.max(0,e.alertTimer-dt);
  e.dodgeCooldown=Math.max(0,e.dodgeCooldown-dt);
  e.dodgeTime=Math.max(0,e.dodgeTime-dt);
  e.telegraph=Math.max(0,e.telegraph-dt);
+ e.thornPulseCooldown=Math.max(0,e.thornPulseCooldown-dt);
 }
 function startWarning(e,duration){
  ensure(e);e.telegraph=duration;return e.telegraph;
@@ -79,5 +88,5 @@ function movement(e,px,pz,neighbors=[]){
  }
  return {x:towardX,z:towardZ,d};
 }
-root.EmberEnemyAI={profiles,type,config,ensure,notifyHit,active,tick,startWarning,dodgeArrow,movement};
+root.EmberEnemyAI={profiles,type,config,thornPulse,planThornPulse,ensure,notifyHit,active,tick,startWarning,dodgeArrow,movement};
 })(typeof window==='undefined'?globalThis:window);
