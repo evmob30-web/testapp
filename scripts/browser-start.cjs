@@ -11,6 +11,7 @@ const mobileBrowser=require('./browser-mobile.cjs');
 const mobileProfilesBrowser=require('./browser-mobile-profiles.cjs');
 const scalingRewardsBrowser=require('./browser-scaling-rewards.cjs');
 const thornBalanceBrowser=require('./browser-thorn-balance.cjs');
+const starterArmorBrowser=require('./browser-starter-armor.cjs');
 async function currentState(page){return page.evaluate(()=>{const roster=JSON.parse(localStorage.getItem('emberwild-characters-v1'));return roster?.slots[roster.active]?.state;});}
 async function continueHero(page,index=0){await page.locator('#play').click();await page.locator('#character-play-'+index).click();}
 async function observeForest(page){await page.addInitScript(()=>{
@@ -92,6 +93,7 @@ async function checkGrove(browser,errors){
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.EMBERWILD_CHROMIUM_PATH?{executablePath:process.env.EMBERWILD_CHROMIUM_PATH}:{}),args:['--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ if(process.argv.includes('--starter-only')){const errors=[];try{await starterArmorBrowser.run(browser,errors);console.log('Starter armor',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--polish-only')){const errors=[];try{await polishBrowser.run(browser,errors);console.log('Polish',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--quest-guide-only')){const errors=[];try{await questGuideBrowser.run(browser,errors);console.log('Quest guide',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--mobile-only')){const errors=[];try{await mobileBrowser.run(browser,errors);await mobileProfilesBrowser.run(browser,errors);console.log('Mobile controls',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
@@ -192,7 +194,9 @@ async function checkGrove(browser,errors){
  await page.locator('#inventory-button').click();
  if(!await page.locator('#armor-slots').isVisible())errors.push('Armor slots missing in inventory');
  const initialArmor=await currentState(page);
- if(!initialArmor?.armorOwned?.includes('wanderer_chest'))errors.push('Starter chest armor is missing');
+ if(initialArmor?.armorEquipped?.chest!=='wanderer_chest'||initialArmor?.armorEquipped?.feet!=='wanderer_boots')errors.push('Starter armor was not equipped automatically');
+ await page.locator('#armor-bag button').filter({hasText:'Leren borstpantser'}).click();
+ if((await currentState(page)).armorEquipped.chest!==null)errors.push('Starter armor could not be removed');
  await page.locator('#armor-bag button').filter({hasText:'Leren borstpantser'}).click();
  let equipped=await currentState(page);
  if(equipped?.armorEquipped?.chest!=='wanderer_chest')errors.push('Armor slot not equipped');
@@ -266,7 +270,7 @@ async function checkGrove(browser,errors){
  if(!await magePage.locator('#mana-wrap').isVisible())mageErrors.push('Mage mana bar missing');
  if(await magePage.locator('#attack-name').textContent()!=='Vonkbol'||await magePage.locator('#skill-name').textContent()!=='Vrieskring')mageErrors.push('Mage abilities missing');
  const mageStart=await currentState(magePage);
- if(mageStart?.classId!=='mage'||mageStart?.weapon!=='staff'||mageStart?.hp!==75)mageErrors.push('Mage start/save incorrect');
+ if(mageStart?.classId!=='mage'||mageStart?.weapon!=='staff'||mageStart?.hp!==90)mageErrors.push('Mage start/save incorrect');
  const crystalOrigin=await magePage.evaluate(()=>{document.getElementById('attack').click();return window.__lastMageBolt.position.distanceTo(window.__mageGameWorld.mageView.muzzle());});
  if(crystalOrigin>.0001)mageErrors.push('Spell did not begin at the staff crystal: '+crystalOrigin);
  await magePage.waitForFunction(()=>window.__mageBolts===1);
@@ -388,6 +392,7 @@ async function checkGrove(browser,errors){
  await mobileProfilesBrowser.run(browser,errors);
  await scalingRewardsBrowser.run(browser,errors);
  await thornBalanceBrowser.run(browser,errors);
+ await starterArmorBrowser.run(browser,errors);
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){
  // The embedded assets must also work when index.html is opened directly, without HTTP.
