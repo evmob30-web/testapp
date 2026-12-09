@@ -1,6 +1,8 @@
 # Emberwild — speelervaring · reviewbranch
 
 
+Lindehaard en het Schemerwoud zijn verder aangekleed: vakwerkhuizen met geschilderde daken, warme ramen en werkplekken, een waterput, vollere loofbomen en sparren, begroeide padbermen en een verweerde stenen ruïne. De scenery deelt geometrie en materialen; Beeldkwaliteit → Laag vermindert kleine begroeiing en rook. De bestaande grond, looproutes, quests en opgeslagen voortgang blijven behouden. [Omgeving, bestanden, meetresultaten en tests](docs/ENVIRONMENT_ART.md).
+
 Deze branch **`feature/quest-loot-system`** verbetert de speelervaring op pc en touch: originele vaardigheidspictogrammen, cooldownringen en beschikbaarheidsredenen, duidelijke gevechtsuitkomsten en doelmarkering, korte wandelingen en voortgangsafhankelijke begroetingen voor dorpsbewoners, een optionele introductie en instelbare beeldkwaliteit. [Werking, bestanden en tests](docs/PLAY_EXPERIENCE.md).
 
 Vijanden groeien nu met je mee: hun level, maximale gezondheid en aanvalsschade volgen je niveau (tot 20), met behoud van het minimumniveau van eindbazen. Een gewonde of al vechtende vijand houdt zijn stats tot de volgende respawn. De Doornwachter ontgrendelt een vast wapen per class: **Doornlicht**, **Doornstaf** of **Doornboog**. Bij Elins beloning en in je inventaris vergelijk je de schade en rust je het wapen zelf uit. [Regels, oude saves en tests](docs/ENEMY_SCALING_REWARDS.md).
