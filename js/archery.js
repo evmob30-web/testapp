@@ -8,10 +8,12 @@ function attach(T,rig){
  const feathers=new T.Mesh(new T.BoxGeometry(.22,.035,.23),fletch);feathers.position.z=-.35;template.add(feathers);
  const bow=new T.Group();bow.name='WoodlandBow';rig.joints.hand_l.add(bow);bow.position.set(0,-.18,.09);
  const curve=new T.QuadraticBezierCurve3(new T.Vector3(0,-.75,-.35),new T.Vector3(0,0,.35),new T.Vector3(0,.75,-.35));
- const limbs=new T.Mesh(new T.TubeGeometry(curve,18,.045,6,false),wood);bow.add(limbs);
+ const bowWood=wood.clone(),limbs=new T.Mesh(new T.TubeGeometry(curve,18,.045,6,false),bowWood);bow.add(limbs);
  const grip=new T.Mesh(new T.CylinderGeometry(.058,.058,.19,10),new T.MeshStandardMaterial({color:'#423d39',roughness:.9}));bow.add(grip);
  const stringGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(0,-.75,-.35),new T.Vector3(0,.055,-.35),new T.Vector3(0,.75,-.35)]);
  bow.add(new T.Line(stringGeo,new T.LineBasicMaterial({color:'#efe0b6'})));
+ const rewardCrest=new T.Group();rewardCrest.name='DoornboogCrest';bow.add(rewardCrest);for(const side of [-1,1]){const crystal=new T.Mesh(new T.OctahedronGeometry(.075),glow);crystal.position.set(0,side*.4,.04);crystal.scale.set(.7,1.8,.7);rewardCrest.add(crystal);}
+ function setBow(id){const selected=['starter','forest','thorn'].includes(id)?id:'starter';bow.userData.weaponId=selected;rewardCrest.visible=selected==='thorn';bowWood.color.set(selected==='thorn'?'#5c6846':selected==='forest'?'#897d4b':'#a18351');}setBow('starter');
  const held=template.clone(true);held.name='NockedArrow';bow.add(held);
  const frame=new T.Quaternion(),handQ=new T.Quaternion(),inverse=new T.Quaternion(),pitchQ=new T.Quaternion(),palm=new T.Vector3(),pole=new T.Vector3(),nock=new T.Vector3(),chest=new T.Vector3(),axis=new T.Vector3(1,0,0);
  const leftTurn=new T.Quaternion().setFromEuler(new T.Euler(0,Math.PI/2,-Math.PI/2)),rightTurn=new T.Quaternion().setFromEuler(new T.Euler(0,-Math.PI/2,Math.PI/2));
@@ -46,12 +48,12 @@ function attach(T,rig){
  function release(){recoil=.18;draw=0;held.visible=false;}
  function arrow(x,z,dx,dz,magical=false){const mesh=template.clone(true);if(magical)mesh.children[1].material=glow;mesh.position.set(x,1.5,z);mesh.rotation.y=Math.atan2(dx,dz);return mesh;}
  bow.visible=false;held.visible=false;
- return {bow,held,wood,update,prepareShot,muzzle,release,arrow};
+ return {bow,held,wood,setBow,update,prepareShot,muzzle,release,arrow};
 }
 function create(world){
  const T=THREE,view=attach(T,world.player),targetsRoot=new T.Group();world.scene.add(targetsRoot);
  const targets=RPG.bowTargets.map(data=>{const group=new T.Group();group.position.set(data.x,0,data.z);targetsRoot.add(group);const stand=new T.Mesh(new T.BoxGeometry(.16,1.6,.16),view.wood);stand.position.y=.8;group.add(stand);const disk=new T.Mesh(new T.CylinderGeometry(.8,.8,.25,16),new T.MeshStandardMaterial({color:'#c1ac75',roughness:1}));disk.rotation.x=Math.PI/2;disk.position.y=1.7;group.add(disk);const bull=new T.Mesh(new T.TorusGeometry(.4,.1,5,20),new T.MeshStandardMaterial({color:'#b86f57'}));bull.position.set(0,1.7,.15);group.add(bull);return {...data,mesh:group,bull};});
- function sync(state){targetsRoot.visible=state.area==='valley'&&RPG.questVisibility(state).bow;for(const t of targets)t.mesh.visible=targetsRoot.visible;view.bow.visible=state.weapon==='bow';for(const t of targets)t.bull.material.color.set(state.bowPractice.includes(t.id)?'#9ad2b0':'#b86f57');}
+ function sync(state){targetsRoot.visible=state.area==='valley'&&RPG.questVisibility(state).bow;for(const t of targets)t.mesh.visible=targetsRoot.visible;view.bow.visible=state.weapon==='bow';view.setBow(RPG.bowId(state));for(const t of targets)t.bull.material.color.set(state.bowPractice.includes(t.id)?'#9ad2b0':'#b86f57');}
  function arrow(...args){const mesh=view.arrow(...args);world.scene.add(mesh);return mesh;}
  return {...view,targets,targetsRoot,sync,arrow};
 }

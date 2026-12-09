@@ -5,6 +5,8 @@ classes doorlopen: Lindehaard, wolven, lichtkristallen, Doornwachter,
 Wortelgrotten, sleutel, worteldeur, Wortelmoeder, Hartamulet en terug naar Elin.
 Het afronden en bewaren van dit hoofdstuk werkt in deze gecontroleerde rondes.
 
+> Deze volledige rondes zijn uitgevoerd vóór de levelschaling en classwapens. Ze bewijzen niet de complete balans van de nieuwe schaling. [Actuele wijziging en gerichte controles](ENEMY_SCALING_REWARDS.md).
+
 ## Volledige speelrondes
 
 | Class | Onderzochte basis | Eindniveau / XP | Goud | Dranken over | Sterfgevallen | Herladen |

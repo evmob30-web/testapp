@@ -107,7 +107,8 @@ function attach(T,rig){
  const rewardCrown=new T.Group();rewardCrown.name='StarweaverCrown';staff.add(rewardCrown);
  const crescent=mesh(rewardCrown,'starweaver_crescent',new T.TorusGeometry(.25,.028,6,32,Math.PI*1.55),gold,[0,.98,0]);crescent.rotation.z=-Math.PI*.27;
  for(const side of [-1,1]){const wing=mesh(rewardCrown,'starweaver_wing',new T.OctahedronGeometry(.10),inlay,[side*.18,1.05,0]);wing.scale.set(.5,1.8,.65);wing.rotation.z=-side*.45;mesh(rewardCrown,'starweaver_spark',new T.OctahedronGeometry(.04),magic,[side*.27,.86,0]);}
- function setStaff(id){const upgraded=id==='starweaver';rewardCrown.visible=upgraded;crown.visible=!upgraded;staff.userData.staffId=upgraded?'starweaver':'starter';gem.position.y=upgraded?1.0:.92;gem.scale.set(upgraded?.82:.72,upgraded?1.8:1.55,upgraded?.82:.72);magic.color.set(upgraded?'#b5efff':'#b8deff');magic.emissive.set(upgraded?'#4c9be0':'#6585ff');}
+ const thornCrown=new T.Group();thornCrown.name='DoornstafCrown';staff.add(thornCrown);for(const side of [-1,1]){const leaf=mesh(thornCrown,'thornstaff_leaf',new T.OctahedronGeometry(.11),gold,[side*.19,.98,0]);leaf.scale.set(.45,2.1,.65);leaf.rotation.z=-side*.5;}
+ function setStaff(id){const upgraded=id==='starweaver',thorn=id==='thorn';rewardCrown.visible=upgraded;thornCrown.visible=thorn;crown.visible=!upgraded;staff.userData.staffId=upgraded?'starweaver':thorn?'thorn':'starter';gem.position.y=upgraded?1.0:.92;gem.scale.set(upgraded?.82:.72,upgraded?1.8:thorn?1.65:1.55,upgraded?.82:.72);magic.color.set(upgraded?'#b5efff':thorn?'#b9efb2':'#b8deff');magic.emissive.set(upgraded?'#4c9be0':thorn?'#4ba477':'#6585ff');}
  setStaff('starter');
  let enabled=false,weapon='staff',castTime=0,castDuration=.34,nova=false,wardActive=false,wardFlash=0;
  function setBarrier(amount){wardActive=amount>0;ward.visible=enabled&&wardActive;}

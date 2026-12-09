@@ -9,6 +9,7 @@ const polishBrowser=require('./browser-polish.cjs');
 const questGuideBrowser=require('./browser-quest-guide.cjs');
 const mobileBrowser=require('./browser-mobile.cjs');
 const mobileProfilesBrowser=require('./browser-mobile-profiles.cjs');
+const scalingRewardsBrowser=require('./browser-scaling-rewards.cjs');
 async function currentState(page){return page.evaluate(()=>{const roster=JSON.parse(localStorage.getItem('emberwild-characters-v1'));return roster?.slots[roster.active]?.state;});}
 async function continueHero(page,index=0){await page.locator('#play').click();await page.locator('#character-play-'+index).click();}
 async function observeForest(page){await page.addInitScript(()=>{
@@ -32,10 +33,12 @@ async function checkGrove(browser,errors){
  for(const kind of ['spirit','mother']){console.log('Browser: grove '+kind);
   const page=await browser.newPage({viewport:{width:960,height:640}});
   page.on('pageerror',e=>errors.push(kind+': '+e.message));page.on('console',m=>{if(m.type()==='error')errors.push(kind+': '+m.text());});
+  await mobileBrowser.observe(page,null);const screenshot=page.screenshot.bind(page);page.screenshot=async options=>{await mobileBrowser.advance(page,1);return screenshot(options);};
   await page.addInitScript(kind=>{
    if(!sessionStorage.getItem('grove-fixture')){
     sessionStorage.setItem('grove-fixture','1');const state={version:1,classId:'guardian',level:8,hp:240,quest:5,equipped:'thorn',kills:['w1','w2','w3','w4','boss','g1'],crystals:['c1','c2','c3'],bowUnlocked:true,bowQuest:1,bowPractice:['t1'],potions:3,x:21,z:-35};
-    state.encounters={version:1,worldId:'grove-fixture',clock:0,seed:1,spawns:Object.fromEntries(['w1','w2','w3','w4','d1','d2','d3'].map(id=>[id,{status:'dead',deadAt:0,generation:1,hp:0,corpse:null}]))};
+    // Isolate each visual encounter; keep its actual level-scaled stats and combat.
+   state.encounters={version:1,worldId:'grove-fixture',clock:0,seed:1,spawns:Object.fromEntries(['w1','w2','w3','w4','d1','d2','d3','gray-east-1','gray-east-2','gray-east-3','gray-east-4','gray-east-5','gray-east-6'].map(id=>[id,{status:'dead',deadAt:0,generation:1,hp:0,corpse:null}]))};
     if(kind==='mother')Object.assign(state,{area:'roots',dungeon:1,caveKey:true,gateOpen:true,x:100,z:-52,kills:[...state.kills,'d1','d2','d3']});
     localStorage.setItem('emberwild-characters-v1',JSON.stringify({version:1,active:0,slots:[{name:'Woudproef',state},null,null]}));
    }
@@ -43,37 +46,46 @@ async function checkGrove(browser,errors){
     for(const name of ['createSpirit','createRootMother']){const create=api[name];api[name]=(...args)=>{const actor=create(...args),attack=actor.attack;actor.attack=kind=>{(window.__groveAttacks??=[]).push({actor:actor.group.name,kind});attack(kind);};(window.__groveActors??=[]).push(actor);return actor;};}
     Object.defineProperty(window,'EmberGroveCreatures',{value:api,writable:true,configurable:true});
    }});
-   Object.defineProperty(window,'EmberWorld',{configurable:true,set(api){const create=api.createWorld;api.createWorld=(...args)=>window.__groveWorld=create(...args);Object.defineProperty(window,'EmberWorld',{value:api,writable:true,configurable:true});}});
   },kind);
-  await page.goto(process.env.EMBERWILD_BASE_URL||'http://127.0.0.1:8765/',{waitUntil:'load'});await continueHero(page);
+  await page.goto(process.env.EMBERWILD_BASE_URL||'http://127.0.0.1:8765/',{waitUntil:'load'});await continueHero(page);await mobileBrowser.advance(page,2);await page.evaluate(()=>window.__groveWorld=__mobileWorld);
   await page.evaluate(kind=>{window.__groveEnemy=__groveWorld.enemies.find(e=>e.id===(kind==='mother'?'rootboss':'s1'));window.__groveActor=__groveEnemy.visual;},kind);
   const art=await page.evaluate(()=>({bones:__groveActor.skeleton.bones.length,draws:__groveActor.meshes.length,weighted:__groveActor.meshes.every(m=>m.isSkinnedMesh),retired:__groveWorld.enemies.some(e=>e.id==='g1'||e.shield)}));
   if(!art.weighted||art.draws>6||art.bones<48||art.retired)errors.push(kind+' art/retired enemy incorrect: '+JSON.stringify(art));
-  await page.waitForFunction(()=>__groveActor.motion.warning>.4,null,{timeout:60000});await page.keyboard.press('Escape');
-  const frozen=await page.evaluate(()=>({arm:__groveActor.joints.arm_r.quaternion.toArray(),warning:__groveActor.motion.warning,windup:__groveEnemy.windup,telegraph:__groveEnemy.telegraph}));await page.waitForTimeout(200);
+  await questLootBrowser.until(page,()=>__groveActor.motion.warning>.4,null,{timeout:60000});await page.keyboard.press('Escape');
+  const frozen=await page.evaluate(()=>({arm:__groveActor.joints.arm_r.quaternion.toArray(),warning:__groveActor.motion.warning,windup:__groveEnemy.windup,telegraph:__groveEnemy.telegraph}));await mobileBrowser.advance(page,6);
   if(await page.evaluate(p=>__groveActor.motion.warning!==p.warning||__groveEnemy.windup!==p.windup||__groveEnemy.telegraph!==p.telegraph||__groveActor.joints.arm_r.quaternion.toArray().some((n,i)=>n!==p.arm[i]),frozen))errors.push(kind+' warning moved during pause');
   await page.screenshot({path:'/tmp/emberwild-grove-'+kind+'-warning.png'});await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>__groveActor.motion.strike>.5,null,{timeout:60000});
+  await questLootBrowser.until(page,()=>__groveActor.motion.strike>.5,null,{timeout:60000});
   if(kind==='mother'){
-   await page.waitForFunction(()=>__groveActor.motion.state==='slam-windup'&&__groveActor.motion.warning>.5,null,{timeout:60000});
-   await page.waitForFunction(()=>__groveActor.motion.state==='impact'&&__groveActor.motion.strike>.5,null,{timeout:60000});
+   await questLootBrowser.until(page,()=>__groveActor.motion.state==='slam-windup'&&__groveActor.motion.warning>.5,null,{timeout:60000});
+   await questLootBrowser.until(page,()=>__groveActor.motion.state==='impact'&&__groveActor.motion.strike>.5,null,{timeout:60000});
   }
   await page.keyboard.press('Escape');await page.screenshot({path:'/tmp/emberwild-grove-'+kind+'-impact.png'});await page.keyboard.press('Escape');
   const attacks=await page.evaluate(()=>__groveAttacks||[]);if(!attacks.some(a=>a.kind===(kind==='mother'?'salvo':'orb'))||kind==='mother'&&!attacks.some(a=>a.kind==='slam'))errors.push(kind+' attack/release animation mismatch: '+JSON.stringify(attacks));
-  await page.locator('#magic').click();
+  await page.locator('#world').focus();
+  for(let n=0;n<24&&await page.evaluate(()=>__mobileTargets.selected?.enemy!==__groveEnemy);n++)await page.keyboard.press('Tab');
+  if(!await page.evaluate(()=>__mobileTargets.selected?.enemy===__groveEnemy))throw Error('Native Tab selection did not reach the grove enemy');
+  await page.locator('#magic').click();await mobileBrowser.advance(page,2);
+  // The spirit now shares level scaling and can survive the opening spell.
+  if(kind==='spirit')for(let i=0;i<6&&await page.evaluate(()=>__groveEnemy.mesh.visible);i++){
+   await questLootBrowser.until(page,()=>!__groveEnemy.mesh.visible||document.getElementById('magic').dataset.availability==='ready',null,{timeout:60000});
+   if(await page.evaluate(()=>__mobileState.hp<120&&__mobileState.potions>0))await page.keyboard.press('KeyQ');
+   if(await page.evaluate(()=>__groveEnemy.mesh.visible))await page.locator('#magic').click();await mobileBrowser.advance(page,2);
+  }
   if(kind==='mother')for(let i=0;i<14;i++){
    if(!await page.evaluate(()=>__groveEnemy.mesh.visible))break;
-   await page.waitForFunction(()=>document.getElementById('attack-cd').textContent==='Klaar',null,{timeout:60000});await page.locator('#attack').click();
-   await page.waitForFunction(()=>!__groveEnemy.mesh.visible||document.getElementById('attack-cd').textContent!=='Klaar',null,{timeout:60000});
-   await page.waitForFunction(()=>!__groveEnemy.mesh.visible||document.getElementById('attack-cd').textContent==='Klaar',null,{timeout:60000});
+   if(await page.evaluate(()=>__mobileState.hp<100&&__mobileState.potions>0))await page.keyboard.press('KeyQ');
+   await questLootBrowser.until(page,()=>document.getElementById('attack-cd').textContent==='Klaar',null,{timeout:60000});await page.locator('#attack').click();
+   await questLootBrowser.until(page,()=>!__groveEnemy.mesh.visible||document.getElementById('attack-cd').textContent!=='Klaar',null,{timeout:60000});
+   await questLootBrowser.until(page,()=>!__groveEnemy.mesh.visible||document.getElementById('attack-cd').textContent==='Klaar',null,{timeout:60000});
   }
-  await page.waitForFunction(()=>!__groveEnemy.mesh.visible,null,{timeout:60000});await page.keyboard.press('Escape');
+  if(await page.evaluate(()=>__groveEnemy.mesh.visible))throw Error('Grove fight incomplete: '+JSON.stringify(await page.evaluate(()=>({enemyHp:__groveEnemy.hp,heroHp:__mobileState.hp,position:[__mobileState.x,__mobileState.z],target:__mobileTargets.selected?.key,clock:__mobileState.encounters.clock}))));await page.keyboard.press('Escape');
   const defeat=await page.evaluate(()=>({dying:__groveActor.dying,separate:__groveActor.model.parent!==__groveEnemy.mesh,killed:JSON.parse(localStorage.getItem('emberwild-characters-v1')).slots[0].state.kills.includes(__groveEnemy.id),phase:__groveActor.motion.defeat}));
-  if(!defeat.dying||!defeat.separate||!defeat.killed)errors.push(kind+' logical/cosmetic defeat incorrect: '+JSON.stringify(defeat));await page.waitForTimeout(200);if(await page.evaluate(phase=>__groveActor.motion.defeat!==phase,defeat.phase))errors.push(kind+' defeat moved during pause');
-  await page.screenshot({path:'/tmp/emberwild-grove-'+kind+'-defeat.png'});await page.keyboard.press('Escape');await lootBody(page,'__groveWorld',kind==='mother'?'rootboss':'s1');await page.waitForFunction(()=>!__groveActor.dying,null,{timeout:60000});
+  if(!defeat.dying||!defeat.separate||!defeat.killed)errors.push(kind+' logical/cosmetic defeat incorrect: '+JSON.stringify(defeat));await mobileBrowser.advance(page,6);if(await page.evaluate(phase=>__groveActor.motion.defeat!==phase,defeat.phase))errors.push(kind+' defeat moved during pause');
+  await page.screenshot({path:'/tmp/emberwild-grove-'+kind+'-defeat.png'});await page.keyboard.press('Escape');await lootBody(page,'__groveWorld',kind==='mother'?'rootboss':'s1');await questLootBrowser.until(page,()=>!__groveActor.dying,null,{timeout:60000});
   if(await page.evaluate(()=>!!__groveWorld.scene.getObjectByName('RootMotherDefeat')||!!__groveWorld.scene.getObjectByName('ForestSpiritDefeat')))errors.push(kind+' defeat visual was not cleaned up');
   const saved=await currentState(page);if(!saved.kills.includes('g1')||saved.bowPractice.length!==1)errors.push(kind+' old progress was lost');
-  await page.reload({waitUntil:'load'});await continueHero(page);
+  await page.reload({waitUntil:'load'});await continueHero(page);await mobileBrowser.advance(page,2);await page.evaluate(()=>window.__groveWorld=__mobileWorld);
   console.log('Browser: grove '+kind+' fight/loot/reload completed');if(await page.evaluate(id=>__groveWorld.enemies.find(e=>e.id===id).mesh.visible,kind==='mother'?'rootboss':'s1'))errors.push(kind+' returned before its saved respawn time');await page.close();
  }
 }
@@ -373,6 +385,7 @@ async function checkGrove(browser,errors){
  await questGuideBrowser.run(browser,errors);
  await mobileBrowser.run(browser,errors);
  await mobileProfilesBrowser.run(browser,errors);
+ await scalingRewardsBrowser.run(browser,errors);
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){
  // The embedded assets must also work when index.html is opened directly, without HTTP.
