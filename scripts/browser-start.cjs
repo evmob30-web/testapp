@@ -10,6 +10,7 @@ const questGuideBrowser=require('./browser-quest-guide.cjs');
 const mobileBrowser=require('./browser-mobile.cjs');
 const mobileProfilesBrowser=require('./browser-mobile-profiles.cjs');
 const scalingRewardsBrowser=require('./browser-scaling-rewards.cjs');
+const thornBalanceBrowser=require('./browser-thorn-balance.cjs');
 async function currentState(page){return page.evaluate(()=>{const roster=JSON.parse(localStorage.getItem('emberwild-characters-v1'));return roster?.slots[roster.active]?.state;});}
 async function continueHero(page,index=0){await page.locator('#play').click();await page.locator('#character-play-'+index).click();}
 async function observeForest(page){await page.addInitScript(()=>{
@@ -38,7 +39,7 @@ async function checkGrove(browser,errors){
    if(!sessionStorage.getItem('grove-fixture')){
     sessionStorage.setItem('grove-fixture','1');const state={version:1,classId:'guardian',level:8,hp:240,quest:5,equipped:'thorn',kills:['w1','w2','w3','w4','boss','g1'],crystals:['c1','c2','c3'],bowUnlocked:true,bowQuest:1,bowPractice:['t1'],potions:3,x:21,z:-35};
     // Isolate each visual encounter; keep its actual level-scaled stats and combat.
-   state.encounters={version:1,worldId:'grove-fixture',clock:0,seed:1,spawns:Object.fromEntries(['w1','w2','w3','w4','d1','d2','d3','gray-east-1','gray-east-2','gray-east-3','gray-east-4','gray-east-5','gray-east-6'].map(id=>[id,{status:'dead',deadAt:0,generation:1,hp:0,corpse:null}]))};
+   state.encounters={version:1,worldId:'grove-fixture',clock:0,seed:1,spawns:Object.fromEntries(['w1','w2','w3','w4','boss','d1','d2','d3','gray-east-1','gray-east-2','gray-east-3','gray-east-4','gray-east-5','gray-east-6'].map(id=>[id,{status:'dead',deadAt:0,generation:1,hp:0,corpse:null}]))};
     if(kind==='mother')Object.assign(state,{area:'roots',dungeon:1,caveKey:true,gateOpen:true,x:100,z:-52,kills:[...state.kills,'d1','d2','d3']});
     localStorage.setItem('emberwild-characters-v1',JSON.stringify({version:1,active:0,slots:[{name:'Woudproef',state},null,null]}));
    }
@@ -386,6 +387,7 @@ async function checkGrove(browser,errors){
  await mobileBrowser.run(browser,errors);
  await mobileProfilesBrowser.run(browser,errors);
  await scalingRewardsBrowser.run(browser,errors);
+ await thornBalanceBrowser.run(browser,errors);
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){
  // The embedded assets must also work when index.html is opened directly, without HTTP.
