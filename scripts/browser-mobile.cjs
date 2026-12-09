@@ -14,7 +14,9 @@ async function observe(page,fixture){
 async function fingers(page){const session=await page.context().newCDPSession(page),points=new Map();return {
  async down(id,x,y){points.set(id,{id,x,y,radiusX:5,radiusY:5,force:1});await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[...points.values()]});},
  async move(id,x,y){if(!points.has(id))throw Error('Unknown test finger');points.set(id,{...points.get(id),x,y});await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[...points.values()]});},
- async up(id){points.delete(id);await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[...points.values()]});},
+ // CDP ends the contacts supplied here. Sending the remaining contacts would
+ // release another thumb (for example the held bow while ending a camera swipe).
+ async up(id){const point=points.get(id);if(!point)throw Error('Unknown test finger');await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[point]});points.delete(id);},
  async tap(x,y){await this.down(99,x,y);await this.up(99);},
  async element(id){await page.locator('#'+id).evaluate(e=>e.scrollIntoView({block:'center'}));const b=await page.locator('#'+id).boundingBox();if(!b)throw Error('No touch target: '+id);const p={x:b.x+b.width/2,y:b.y+b.height/2};const hit=await page.evaluate(({x,y,id})=>document.elementFromPoint(x,y)?.closest('#'+id)?.id,{...p,id});if(hit!==id)throw Error('Touch target covered: '+id+' '+JSON.stringify(p));await this.tap(p.x,p.y);await page.evaluate(()=>__advance(2));}
 };}
