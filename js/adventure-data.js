@@ -13,7 +13,7 @@ const enemyDefinitions={
  shadow_wolf:{respawnCategory:'animal',name:'Schemerwolf',level:2,hp:65,damage:10,speed:3.3,xp:25,gold:[12,12],lootTable:'wolf',wanderRadius:0,respawnSeconds:respawnProfiles.animal,corpseSeconds:25},
  forest_spirit:{respawnCategory:'monster',name:'Bosgeest',level:3,hp:90,damage:14,speed:1.9,xp:25,gold:[12,12],lootTable:'spirit',wanderRadius:0,respawnSeconds:respawnProfiles.monster,corpseSeconds:25},
  thorn_guardian:{name:'Doornwachter',level:5,hp:280,damage:30,speed:2.1,xp:100,gold:[40,40],lootTable:'boss',wanderRadius:0,respawnSeconds:300,corpseSeconds:25},
- root_guard:{respawnCategory:'monster',name:'Wortelwacht',level:4,hp:95,damage:14,speed:3.3,xp:35,gold:[14,14],lootTable:'root',wanderRadius:0,respawnSeconds:respawnProfiles.monster,corpseSeconds:25},
+ root_guard:{respawnCategory:'monster',name:'Wortelwacht',level:4,hp:240,damage:14,speed:3.3,xp:35,gold:[14,14],lootTable:'root',wanderRadius:0,respawnSeconds:respawnProfiles.monster,corpseSeconds:25},
  spore_guard:{respawnCategory:'strong',name:'Sporenwachter',level:4,hp:110,damage:14,speed:1.9,xp:35,gold:[14,14],lootTable:'spirit',wanderRadius:0,respawnSeconds:respawnProfiles.strong,corpseSeconds:25},
  root_mother:{name:'Wortelmoeder',level:7,hp:820,damage:36,speed:2.1,xp:150,gold:[65,65],lootTable:'boss',wanderRadius:0,respawnSeconds:600,corpseSeconds:25}
 };

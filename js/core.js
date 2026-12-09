@@ -11,7 +11,7 @@ function normalizeAppearance(raw){
 const bowTargets=[{id:'t1',x:-6,z:3},{id:'t2',x:0,z:0},{id:'t3',x:6,z:3}];
 function classConfig(s){const id=typeof s==='string'?s:s.classId;return Object.prototype.hasOwnProperty.call(classes,id)?classes[id]:classes.guardian;}
 const enemies=[{id:'w1',x:-13,z:-8},{id:'w2',x:9,z:-18},{id:'w3',x:-11,z:-29},{id:'w4',x:15,z:-34},{id:'s1',x:21,z:-41,spirit:true},{id:'boss',x:0,z:-53,boss:true}];
-const dungeonEnemies=[{id:'d1',x:96,z:5,name:'Wortelwacht',hp:95,damage:14},{id:'d2',x:107,z:-18,name:'Sporenwachter',hp:110,spirit:true},{id:'d3',x:93,z:-45,name:'Wortelwacht',hp:105,damage:14},{id:'rootboss',x:100,z:-54,name:'Wortelmoeder',hp:820,boss:true,rootBoss:true}];
+const dungeonEnemies=[{id:'d1',x:96,z:5,name:'Wortelwacht',hp:240,damage:14},{id:'d2',x:107,z:-18,name:'Sporenwachter',hp:110,spirit:true},{id:'d3',x:93,z:-45,name:'Wortelwacht',hp:280,damage:14},{id:'rootboss',x:100,z:-54,name:'Wortelmoeder',hp:820,boss:true,rootBoss:true}];
 const crystals=[{id:'c1',x:-21,z:-20},{id:'c2',x:21,z:-29},{id:'c3',x:-14,z:-43}];
 const herbs=[{id:'h1',x:-7,z:7},{id:'h2',x:8,z:0},{id:'h3',x:-20,z:-14},{id:'h4',x:23,z:-3},{id:'h5',x:-26,z:-25},{id:'h6',x:24,z:-35},{id:'h7',x:-13,z:-46},{id:'h8',x:12,z:-48}];
 const places={mira:{x:6,z:25},tovin:{x:-23,z:-32},shrine:{x:-26,z:-48}};
