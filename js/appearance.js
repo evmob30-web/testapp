@@ -82,7 +82,7 @@ function createPreview(T,canvas){
  renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color('#162b31');
  const camera=new T.PerspectiveCamera(37,320/400,.1,40);
- camera.position.set(3.0,2.5,4.7);camera.lookAt(0,1.20,0);
+ camera.position.set(2.6,2.7,5.3);camera.lookAt(0,1.45,0);
  scene.add(new T.HemisphereLight('#fff0d6','#294036',2.6));
  const light=new T.DirectionalLight('#ffd6a2',3);light.position.set(-3,7,5);scene.add(light);
  const rim=new T.DirectionalLight('#77bad1',2.6);rim.position.set(3,4,-3);scene.add(rim);

@@ -28,7 +28,9 @@ function create(T){
   for(let r=0;r<rings.length-1;r++)for(let s=0;s<segments;s++){
    const a=r*(segments+1)+s,b=a+segments+1;ix.push(a,a+1,b,b,a+1,b+1);
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return paint(g);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+  const normals=g.attributes.normal;for(let r=0;r<rings.length;r++){const a=r*(segments+1),b=a+segments,n=new T.Vector3().fromBufferAttribute(normals,a).add(new T.Vector3().fromBufferAttribute(normals,b)).normalize();normals.setXYZ(a,n.x,n.y,n.z);normals.setXYZ(b,n.x,n.y,n.z);}
+  return paint(g);
  }
  function plate(points,depth=.045,bevel=.012){
   const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
@@ -103,14 +105,25 @@ function create(T){
  function armor(slot,rare=false){
   const out=[],add=(bone,geometry,role,position=[0,0,0],rotation=[0,0,0])=>out.push({bone,geometry,role,position,rotation});
   if(slot==='chest'){
-   add('chest',curvedPlate(chestOutline,.065,.10),'base',[0,-.015,.28]);
-   const ridge=plate([[-.34,.29],[-.17,.32],[0,.19],[.17,.32],[.34,.29],[.32,.245],[.17,.27],[0,.13],[-.17,.27],[-.32,.245]],.02,.007);
-   add('chest',ridge,'trim',[0,0,.34]);
-   add('chest',plate([[-.055,.12],[0,.18],[.055,.12],[0,-.02]],.035,.007),'trim',[0,0,.35]);
+   if(rare){
+    add('chest',curvedPlate(chestOutline,.045,.125),'base',[0,-.015,.245]);
+    const ridge=plate([[-.34,.29],[-.17,.32],[0,.19],[.17,.32],[.34,.29],[.32,.245],[.17,.27],[0,.13],[-.17,.27],[-.32,.245]],.016,.005);
+    add('chest',ridge,'trim',[0,0,.34]);
+    add('chest',plate([[-.045,.09],[0,.14],[.045,.09],[0,-.025]],.025,.006),'trim',[0,0,.36]);
+   }else{
+    // Two rounded vest fronts, an open collar and small fastenings replace the
+    // shield-shaped starter plate. All pieces use the original chest joint.
+    for(const side of [-1,1]){
+     const outline=[[.05,.13],[.18,.30],[.33,.25],[.37,-.04],[.30,-.34],[.17,-.42],[.05,-.36]].map(([x,y])=>[x*side,y]);
+     add('chest',curvedPlate(outline,.030,.105),'base',[0,0,.255]);
+     for(const y of [.055,-.095,-.245])add('chest',plate([[-.025,.015],[.025,.015],[.025,-.015],[-.025,-.015]],.015,.004),'trim',[side*.068,y,.366]);
+    }
+   }
   }else if(slot==='shoulders')for(const side of [-1,1]){
    const bone=side<0?'upper_arm_l':'upper_arm_r';
-   add(bone,loft([[.19,.025,.04],[.13,.28,.25],[.015,.37,.31],[-.17,.35,.285],[-.28,.21,.22]],12),'base',[side*.06,0,0]);
-   add(bone,loft([[-.13,.365,.30],[-.19,.34,.286],[-.205,.31,.267]],12),'trim',[side*.06,0,0]);
+   const size=rare?1:.78,shape=rows=>rows.map(([y,x,z])=>[y*.88,x*size,z*size]);
+   add(bone,loft(shape([[.19,.025,.04],[.13,.28,.25],[.015,.37,.31],[-.17,.35,.285],[-.28,.21,.22]]),16),'base',[side*.035,0,0]);
+   add(bone,loft(shape([[-.13,.365,.30],[-.19,.34,.286],[-.205,.31,.267]]),16),'trim',[side*.035,0,0]);
    if(rare)add(bone,plate([[-.06,.04],[0,.13],[.06,.04],[0,-.06]],.04,.008),'trim',[side*.08,0,.32]);
   }else if(slot==='head'){
    const shell=loft([[.43,.005,.005],[.39,.17,.19],[.30,.28,.25],[.20,.29,.26]],24);add('head',shell,'base',[0,0,-.035]);

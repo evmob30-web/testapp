@@ -29,7 +29,7 @@ function outfit(T,id){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return art.paint(g,.12);
  }
  function apron(prefix,cloth){
-  add(prefix+'_apron','chest',cloth,drape([[.24,.19,.39,.025],[.12,.22,.455,.025],[-.12,.25,.465,.025],[-.34,.26,.44,.025],[-.44,.25,.415,.025],[-.62,.29,.335,.025]]));
+  add(prefix+'_apron','chest',cloth,drape([[.24,.19,.32,.045],[.12,.22,.35,.045],[-.12,.25,.36,.045],[-.34,.26,.33,.045],[-.44,.25,.31,.045],[-.62,.29,.29,.045]].map(row=>[row[0],row[1],row[2]+(id==='mira'?.045:0),row[3]])));
   add(prefix+'_apron','hips',cloth,drape([[.03,.30,.30,.04],[-.20,.31,.34,.04],[-.42,.325,.35,.045],[-.63,.33,.36,.045]]));
   for(const side of [-1,1])tube(prefix+'_apron','chest','trim',[[side*.20,.32,.22],[side*.20,.20,.29],[side*.22,.08,.36],[side*.23,-.20,.36]],.014);
   plate(prefix+'_apron','hips','leather',[[-.34,.06],[.34,.06],[.34,-.035],[-.34,-.035]],[0,0,.32]);
@@ -51,22 +51,22 @@ function outfit(T,id){
   box('bram_ledger','hips','trim',[.025,.31,.02],[-.34,-.14,.16],[0,0,-.16]);
  }else if(id==='mira'){
   apron('mira','cloth');
-  add('mira_shawl','chest','accent',art.loft([[.28,.23,.18],[.19,.40,.36],[.06,.66,.50],[-.12,.58,.51],[-.21,.49,.49]],28));
+  add('mira_shawl','chest','accent',art.loft([[.28,.23,.18],[.19,.38,.28],[.06,.55,.35],[-.12,.51,.35],[-.21,.45,.33]],28));
   for(const side of [-1,1]){
-   tube('mira_shawl','chest','trim',[[side*.22,.20,.36],[side*.42,.08,.405],[side*.46,-.13,.32]],.012);
-   add('mira_shawl',side<0?'upper_arm_l':'upper_arm_r','accent',art.loft([[.05,.14,.16],[-.10,.21,.20],[-.28,.19,.19]],20));
+   tube('mira_shawl','chest','trim',[[side*.22,.20,.27],[side*.42,.08,.27],[side*.46,-.13,.21]],.012);
+   add('mira_shawl',side<0?'upper_arm_l':'upper_arm_r','accent',art.loft([[.10,.012,.014],[.06,.14,.15],[-.10,.21,.20],[-.28,.19,.19]],20));
   }
   for(let i=0;i<5;i++){
-   const a=i*Math.PI*2/5;orb('mira_flower_brooch','chest','trim',[.035,.053,.015],[-.25+Math.sin(a)*.048,.10+Math.cos(a)*.048,.49]);
+   const a=i*Math.PI*2/5;orb('mira_flower_brooch','chest','trim',[.035,.053,.015],[-.25+Math.sin(a)*.048,.10+Math.cos(a)*.048,.36]);
   }
-  orb('mira_flower_brooch','chest','green',[.03,.03,.017],[-.25,.10,.513]);
+  orb('mira_flower_brooch','chest','green',[.03,.03,.017],[-.25,.10,.383]);
   plate('mira_apron','hips','accent',[[-.13,-.20],[.13,-.20],[.11,-.39],[-.11,-.39]],[0,0,.36]);
   for(const x of [-.07,0,.07])tube('mira_embroidery','hips','trim',[[x-.02,-.49,.35],[x,-.46,.357],[x+.02,-.49,.35]],.005);
   add('mira_hairband','head','accent',new T.TorusGeometry(.245,.018,5,28),[0,.285,-.035],[Math.PI/2,0,0]);
  }else{
   // A soft field mantle, packed satchel, rolled blanket and visible gathered herbs.
-  add('tovin_mantle','chest','cloth',art.loft([[.28,.20,.16],[.17,.40,.36],[-.04,.60,.49],[-.19,.49,.48]],24));
-  for(const side of [-1,1])add('tovin_mantle',side<0?'upper_arm_l':'upper_arm_r','cloth',art.loft([[.05,.14,.16],[-.10,.21,.20],[-.26,.19,.19]],20));
+  add('tovin_mantle','chest','cloth',art.loft([[.28,.20,.16],[.17,.38,.28],[-.04,.54,.35],[-.19,.47,.33]],24));
+  for(const side of [-1,1])add('tovin_mantle',side<0?'upper_arm_l':'upper_arm_r','cloth',art.loft([[.10,.012,.014],[.06,.14,.15],[-.10,.21,.20],[-.26,.19,.19]],20));
   for(const side of [-1,1])tube('tovin_pack_straps','chest','leather',[[side*.28,.30,.18],[side*.32,.04,.36],[side*.29,-.34,.33]],.034);
   add('tovin_satchel','back','cloth',art.loft([[.08,.21,.13,-.20],[-.03,.31,.17,-.20],[-.54,.30,.16,-.20],[-.65,.20,.12,-.20]],20));
   plate('tovin_satchel','back','leather',[[-.29,.05],[.29,.05],[.27,-.20],[0,-.27],[-.27,-.20]],[0,0,-.39]);
@@ -77,8 +77,8 @@ function outfit(T,id){
    const x=.22+i*.045; tube('tovin_herbs','back','green',[[x,-.12,-.19],[x+.04,.10,-.24],[x+.08,.30+i*.04,-.26]],.009);
    for(const side of [-1,1])add('tovin_herbs','back','green',art.lock([[x+.04,.16,-.24],[x+side*.10,.25,-.25],[x+side*.14,.28,-.27]],.033,.012,8));
   }
-  for(const side of [-1,1])add('tovin_spectacles','head','trim',new T.TorusGeometry(.052,.007,5,18),[side*.092,.18,.187]);
-  box('tovin_spectacles','head','trim',[.075,.012,.012],[0,.18,.198]);
+  for(const side of [-1,1])add('tovin_spectacles','head','trim',new T.TorusGeometry(.052,.007,5,18),[side*.092,.18,.211]);
+  tube('tovin_spectacles','head','trim',[[-.04,.18,.211],[0,.187,.234],[.04,.18,.211]],.006);
   for(const side of [-1,1])tube('tovin_spectacles','head','trim',[[side*.14,.19,.18],[side*.20,.20,.11],[side*.22,.18,-.01]],.006);
   add('TovinLantern','lantern','metal',new T.TorusGeometry(.115,.016,6,18,Math.PI),[0,-.115,0]);
   for(const x of [-.115,.115])box('TovinLantern','lantern','metal',[.025,.12,.025],[x,-.16,0]);

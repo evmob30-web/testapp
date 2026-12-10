@@ -11,7 +11,7 @@ function environment(){
   // Node tests exercise glTF parsing/bindings; real PNG decoding/rendering runs in Chromium CI.
   createImageBitmap:async()=>({width:64,height:64,close(){}})};
  sandbox.window=sandbox;sandbox.self=sandbox;vm.createContext(sandbox);
- for(const file of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/model-assets.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,file),'utf8'),sandbox,{filename:file});
+ for(const file of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/model-assets.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,file),'utf8'),sandbox,{filename:file});
  return sandbox;
 }
 function avatar(env){
@@ -120,4 +120,33 @@ test('Elin reuses weighted geometry with her own materials and leaves the player
  const env=environment(),player=avatar(env),elin=env.EmberForestActors.createElin(THREE);player.assets.setLook('classic',{},'guardian');await Promise.all([player.assets.ready,elin.ready]);
  assert.equal(elin.assets.status,'ready');const npc=elin.assets.models.getObjectByName('classic_fabric'),hero=player.assets.models.getObjectByName('classic_fabric');assert.strictEqual(npc.geometry,hero.geometry);assert.notStrictEqual(npc.material,hero.material);assert.equal(npc.material.color.getHexString(),'526f58');assert.equal(hero.material.color.getHexString(),'46697a');
  const before=hero.material.color.getHexString();elin.setTalking(true);for(let i=0;i<30;i++)elin.update(1/60,{x:1,z:2});assert.equal(hero.material.color.getHexString(),before);assert.ok(elin.assets.models.getObjectByName('classic_skin').isSkinnedMesh);assert.ok(elin.appearance.groups.braid.visible);
+});
+
+test('finished faces have distinct village silhouettes and share immutable geometry only within the same profile',async()=>{
+ const env=environment(),hero=avatar(env),copy=avatar(env),elin=env.EmberForestActors.createElin(THREE),elinCopy=env.EmberForestActors.createElin(THREE),bram=env.EmberVillageActors.create(THREE,'bram'),mira=env.EmberVillageActors.create(THREE,'mira');
+ await Promise.all([hero.assets.ready,copy.assets.ready,elin.ready,elinCopy.ready,bram.ready,mira.ready]);
+ const skin=actor=>(actor.assets||actor).models.getObjectByName('classic_skin').geometry;
+ assert.strictEqual(skin(hero),skin(copy));assert.strictEqual(skin(elin),skin(elinCopy));assert.notStrictEqual(skin(hero),skin(elin));
+ const jawWidth=g=>{const p=g.attributes.position;let max=0;for(let i=0;i<p.count;i++)if(p.getY(i)>2.49&&p.getY(i)<2.57&&p.getZ(i)>.05)max=Math.max(max,Math.abs(p.getX(i)));return max;};
+ assert.ok(jawWidth(skin(bram))>jawWidth(skin(hero)));assert.ok(jawWidth(skin(elin))<jawWidth(skin(hero)));assert.ok(jawWidth(skin(mira))<jawWidth(skin(hero)));
+ assert.strictEqual(hero.assets.models.getObjectByName('classic_fabric').geometry,mira.assets.models.getObjectByName('classic_fabric').geometry,'tailored sleeves retain the original shared weights');
+ assert.equal(elin.assets.models.getObjectByName('classic_metal').visible,false,'forest outfits no longer carry the oversized adventurer pauldron');
+});
+
+test('new head and tailored vest keep finite normals, normalized weights and the existing attachment skeleton',async()=>{
+ const env=environment(),hero=avatar(env);await hero.assets.ready;let vertices=0;
+ hero.assets.models.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;for(const name of ['position','normal','skinWeight'])assert.ok(Array.from(mesh.geometry.attributes[name].array).every(Number.isFinite),mesh.name+' '+name);const w=mesh.geometry.attributes.skinWeight;for(let i=0;i<w.count;i++)assert.ok(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)<1e-6);vertices+=mesh.geometry.attributes.position.count;assert.ok(mesh.skeleton.bones.every(b=>Object.values(hero.rig.joints).includes(b)));});
+ assert.ok(vertices<110000,'finished avatars remain within a bounded geometry budget');
+ for(const side of ['l','r']){hero.rig.group.updateMatrixWorld(true);assert.ok(Math.abs(hero.rig.joints['foot_'+side].getWorldPosition(new THREE.Vector3()).y+.02)<1e-6);}
+ assert.strictEqual(hero.rig.blade.parent,hero.rig.joints.weapon_r);
+});
+
+test('the base vest sits below equipped chest armor instead of creating coincident surfaces',async()=>{
+ const env=environment(),hero=avatar(env);await hero.assets.ready;
+ const leather=hero.assets.models.getObjectByName('classic_leather').geometry,p=leather.attributes.position;let front=-Infinity;
+ for(let i=0;i<p.count;i++)if(p.getY(i)>1.85&&p.getY(i)<2.30&&Math.abs(p.getX(i))<.25)front=Math.max(front,p.getZ(i));
+ assert.ok(front>.28&&front<.36,'the underlying vest follows the ribcage: '+front);
+ const pieces=env.EmberHeroArt.create(THREE).armor('chest',false);let outer=-Infinity;
+ for(const piece of pieces){const a=piece.geometry.attributes.position;for(let i=0;i<a.count;i++)outer=Math.max(outer,a.getZ(i)+piece.position[2]);}
+ assert.ok(outer-front>.025,'equipped leather has a real depth margin');
 });

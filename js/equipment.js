@@ -74,7 +74,7 @@ function bonuses(s){
  return {hp,power};
 }
 function attach(T,rig){
- const groups={};
+ const groups={};let lastState=null;
  const material=(color)=>new T.MeshStandardMaterial({color,metalness:.48,roughness:.46,flatShading:false});
  function add(parent,geo,color,name,x,y,z,sx=1,sy=1,sz=1){
   const m=new T.Mesh(geo,material(color));m.name=name;m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m;
@@ -116,12 +116,13 @@ function attach(T,rig){
    for(const mesh of group.userData.meshes){mesh.parent.remove(mesh);mesh.material.dispose();}
    group.userData.meshes=root.EmberHeroArt.create(T).armor(item.slot,item.rarity==='rare').map(piece=>{
     const mesh=add(rig.joints[piece.bone],piece.geometry,piece.role==='trim'?trim:col,'armor_detail_'+id,...piece.position);
-    mesh.rotation.set(...piece.rotation);mesh.material.vertexColors=true;mesh.material.metalness=item.rarity==='rare'?.38:.12;mesh.material.roughness=.64;return mesh;
+    mesh.rotation.set(...piece.rotation);mesh.material.vertexColors=true;mesh.material.metalness=item.rarity==='rare'?.38:.02;mesh.material.roughness=item.rarity==='rare'?.64:.91;return mesh;
    });
   }
   for(const mesh of group.userData.meshes){mesh.visible=false;mesh.userData.armorBaseColor=mesh.material.color.clone();}
  }
  function sync(state){
+  lastState=state;
   const equipped=state&&state.armorEquipped||{};
   for(const [id,group] of Object.entries(groups)){
    const slot=items[id].slot;
@@ -136,6 +137,21 @@ function attach(T,rig){
   }
  }
  sync(null);
+ root.EmberHeroModel?.ready.then(ok=>{
+  if(!ok||rig.group.userData.npc)return;
+  const hero=root.EmberHeroModel.kit(T),data=root.EmberHeroModel.data;
+  const bones=data.bones.map(name=>Object.values(rig.joints).find(b=>b.name===name));
+  if(bones.some(b=>!b))return;
+  const inverses=data.bindMatrices.map(matrix=>new T.Matrix4().fromArray(matrix).invert()),skeleton=new T.Skeleton(bones,inverses);
+  for(const [id,item]of Object.entries(items))if(item.slot==='chest'){
+   const group=groups[id],geo=hero.armorGeometry('chest');if(!geo)continue;
+   for(const old of group.userData.meshes){old.removeFromParent();old.material.dispose();old.geometry.dispose();}
+   const mat=material(item.color);mat.name=item.rarity==='rare'?'metal':'leather';mat.vertexColors=true;hero.material(mat);
+   const mesh=new T.SkinnedMesh(geo,mat);mesh.name='armor_detail_'+id;mesh.castShadow=true;mesh.frustumCulled=false;mesh.bind(skeleton,new T.Matrix4());mesh.userData.armorBaseColor=mat.color.clone();rig.group.add(mesh);group.userData.meshes=[mesh];
+   const edge=hero.armorGeometry('chest',true);if(edge){const trim=material(item.rarity==='rare'?'#e1ba7a':'#b9ad86');trim.name='gold';trim.vertexColors=true;hero.material(trim);const rim=new T.SkinnedMesh(edge,trim);rim.name='armor_detail_'+id+'_binding';rim.castShadow=true;rim.frustumCulled=false;rim.bind(skeleton,new T.Matrix4());rim.userData.armorBaseColor=trim.color.clone();rig.group.add(rim);group.userData.meshes.push(rim);}
+  }
+  sync(lastState);
+ });
  return {groups,sync};
 }
 root.EmberEquipment={items,slots,freeStarter,rewardItems,clean,grant,equip,buy,syncRewards,bonuses,attach};

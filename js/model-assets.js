@@ -1,4 +1,4 @@
-/* Original GLB characters, retargeted to the existing animated/equipment bones.
+/* Weighted GLB outfits with the optional CC0 anatomical mesh adapter.
  * Geometry is shared; materials and skeleton bindings belong to each avatar. */
 (function(root){
 'use strict';
@@ -46,7 +46,8 @@ function attach(T,rig,flame,appearance){
  function setLook(id,look,classId='guardian'){
   choice={id:id==='flame_guardian'?'flame_guardian':'classic',look:look||{},classId};apply();
  }
- const ready=Promise.all(['classic','flame_guardian'].map(load)).then(results=>{
+ const ready=Promise.all(['classic','flame_guardian'].map(load)).then(async results=>{
+  await root.EmberHeroModel?.ready;
   // Prepare both variants before hiding any fallback geometry.
   results.forEach((result,index)=>{
    const id=index===0?'classic':'flame_guardian',variant=new T.Group();variant.name='GLB_'+id;
@@ -58,13 +59,21 @@ function attach(T,rig,flame,appearance){
     });
     if(!skeletons.has(source.skeleton))skeletons.set(source.skeleton,new T.Skeleton(bones,source.skeleton.boneInverses.map(m=>m.clone())));
     const skeleton=skeletons.get(source.skeleton);
-    const mesh=new T.SkinnedMesh(source.geometry,source.material.clone());
+    const profile=rig.group.userData.npc||'hero',polish=root.EmberCharacterArt;
+    let geometry=polish?polish.kit(T).geometry(source,profile):source.geometry;
+    const anatomical=!!root.EmberHeroModel?.available;
+    if(anatomical)geometry=root.EmberHeroModel.kit(T).geometry(source,geometry,profile);
+    const mesh=new T.SkinnedMesh(geometry,source.material.clone());
+    polish?.finishMaterial(mesh.material);
+    if(anatomical)root.EmberHeroModel.kit(T).material(mesh.material);
+    if(profile!=='hero'&&id==='classic'&&mesh.material.name==='metal')mesh.visible=false;
     mesh.name=source.name;mesh.castShadow=true;mesh.frustumCulled=false;
     mesh.bind(skeleton,new T.Matrix4());variant.add(mesh);
    });
    if(!variant.children.length)throw new Error('Character has no skinned geometry: '+id);
    variants.set(id,variant);models.add(variant);
   });
+  if(root.EmberHeroModel?.available)root.EmberHeroModel.kit(T).appearance(appearance,rig);
   status='ready';apply();return true;
  }).catch(error=>{
   status='fallback';failure=error;models.visible=false;
