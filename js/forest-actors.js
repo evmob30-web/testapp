@@ -133,7 +133,7 @@ function createElin(T,options={}){
  const art=root.EmberHeroArt?.create(T),chest=rig.joints.chest;
  if(art){
   const leaf=art.plate([[0,.17],[-.06,.12],[-.045,.075],[-.09,.04],[-.065,-.015],[-.03,-.04],[0,-.13],[.03,-.04],[.065,-.015],[.09,.04],[.045,.075],[.06,.12]],.025,.008);part('elin_oak_brooch',chest,leaf,gold,0,.19,.39);
-  for(const side of [-1,1]){const mantle=art.curvedPlate([[-.20,.10],[0,.18],[.22,.06],[.18,-.14],[0,-.23],[-.18,-.13]],.035,.06,.23);const m=part('elin_leaf_mantle',rig.joints[side<0?'upper_arm_l':'upper_arm_r'],mantle,fabric,side*.025,.025,.10);m.rotation.z=-side*.22;}
+  for(const side of [-1,1]){const mantle=art.curvedPlate([[-.20,.10],[0,.18],[.22,.06],[.18,-.14],[0,-.23],[-.18,-.13]],.035,.06,.23);const m=part('elin_leaf_mantle',rig.joints[side<0?'upper_arm_l':'upper_arm_r'],mantle,fabric,side*.025,.025,.15);m.rotation.z=-side*.22;}
   const braidBand=part('elin_braid_band',rig.joints.head,new T.TorusGeometry(.058,.014,5,14),gold,0,-.43,-.27);braidBand.rotation.x=Math.PI/2;
  }
  const back=new T.Group();back.name='ElinQuiver';back.position.set(.24,-.14,-.17);back.rotation.z=-.15;rig.joints.back.add(back);

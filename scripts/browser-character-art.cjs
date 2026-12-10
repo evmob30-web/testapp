@@ -1,0 +1,36 @@
+/* Real creator/gameplay/dialogue screenshots. No replacement camera or renderer. */
+const {chromium,devices}=require('playwright'),driver=require('./browser-mobile.cjs');
+const url=()=>process.env.EMBERWILD_BASE_URL||'http://127.0.0.1:8765/';
+function watch(page,errors){page.on('pageerror',e=>errors.push('Character art: '+e.message));page.on('console',m=>{if(m.type()==='error')errors.push('Character art: '+m.text());});}
+async function observePreview(page){await page.addInitScript(()=>{Object.defineProperty(window,'EmberAppearance',{configurable:true,set(api){const create=api.createPreview;api.createPreview=(...args)=>window.__characterPreview=create(...args);Object.defineProperty(window,'EmberAppearance',{value:api,writable:true,configurable:true});}});});}
+async function run(browser,errors){
+ const page=await browser.newPage({viewport:{width:1280,height:800}});watch(page,errors);await driver.observe(page,null);await observePreview(page);
+ try{
+  await page.goto(url(),{waitUntil:'load'});await driver.advance(page,1);await page.locator('#play').click();await page.locator('#character-create-0').click();await page.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');
+  for(const id of ['guardian','mage','ranger']){await page.locator('#class-'+id).click();await driver.advance(page,2);const art=await page.evaluate(()=>__characterPreview.assets.models.getObjectByName('classic_skin').geometry.userData.characterArt);if(art?.profile!=='hero')throw Error('Creator did not use the finished weighted face');await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-'+id+'-creator.png'});}
+  await page.locator('#class-guardian').click();await page.locator('#appearance-skin').selectOption('flame_guardian');await page.locator('#appearance-skinTone').selectOption('deep');await driver.advance(page,2);await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-flame-creator.png'});
+  await page.locator('#class-start').click();await driver.advance(page,25);
+  if(await page.evaluate(()=>__mobileState.hp!==115||__mobileState.armorEquipped.chest!=='wanderer_chest'||__mobileWorld.modelAssets.models.getObjectByName('flame_skin').material.color.getHexString()!=='81513e'))throw Error('Finished hero changed starter gear, HP or selected appearance');
+  await page.screenshot({path:'/tmp/emberwild-character-gameplay.png'});await page.reload({waitUntil:'load'});await driver.advance(page,1);await page.locator('#play').click();await page.locator('#character-play-0').click();await driver.advance(page,2);await page.evaluate(async()=>{await __mobileWorld.modelAssets.ready;});
+  if(await page.evaluate(()=>__mobileState.hp!==115||__mobileState.skinId!=='flame_guardian'||__mobileWorld.modelAssets.models.getObjectByName('flame_skin').geometry.userData.characterArt.profile!=='hero'))throw Error('Finished character did not survive reload');
+  console.log('Character art: all three real class previews, Flame Guardian, skin choice, starter armor/HP and reload passed');
+ }catch(error){await page.screenshot({path:'/tmp/emberwild-character-creator-failure.png'}).catch(()=>{});throw error;}finally{await page.close();}
+ for(const [id,x,z]of [['elin',-3,18],['bram',8,20],['mira',6,26],['tovin',-23,-30],['rowan',12,10],['lyra',-20,26]]){
+  const npc=await browser.newPage({viewport:{width:1280,height:800}});watch(npc,errors);await driver.observe(npc,{version:1,classId:id==='lyra'?'mage':'guardian',level:1,hp:100,x,z,sideQuest:id==='tovin'?1:0});
+  try{
+   await npc.goto(url(),{waitUntil:'load'});await driver.advance(npc,1);await npc.locator('#play').click();await npc.locator('#character-play-0').click();await npc.evaluate(async()=>{await Promise.all([...__mobileWorld.npcActors.values()].map(n=>n.actor.ready));});await driver.advance(npc,20);await npc.keyboard.press('KeyE');await driver.advance(npc,35);
+   const state=await npc.evaluate(id=>({speaker:__mobileWorld.conversation?.id,profile:__mobileWorld.npcActors.get(id).actor.assets.models.getObjectByName('classic_skin').geometry.userData.characterArt?.profile}),id);if(state.speaker!==id||state.profile!==id)throw Error('Wrong finished NPC/dialogue '+id+': '+JSON.stringify(state));
+   await npc.screenshot({path:'/tmp/emberwild-character-'+id+'-dialogue.png'});await npc.locator('#dialog-close').click();await driver.advance(npc,15);
+  }finally{await npc.close();}
+ }
+ console.log('Character art: Elin, Bram, Mira, Tovin, Rowan and Lyra in their real dialogue camera passed');
+ const context=await browser.newContext({...devices['Pixel 7'],viewport:{width:915,height:412},screen:{width:915,height:412},isMobile:true,hasTouch:true}),phone=await context.newPage();watch(phone,errors);await driver.observe(phone,null);
+ try{
+  await phone.goto(url(),{waitUntil:'load'});await driver.advance(phone,1);const input=await driver.fingers(phone);await input.element('play');await input.element('character-create-0');await input.element('class-mage');await phone.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');await input.element('class-start');await driver.advance(phone,20);
+  if(await phone.evaluate(()=>__mobileState.classId!=='mage'||__mobileState.hp!==90||__mobileWorld.modelAssets.models.getObjectByName('classic_skin').geometry.userData.characterArt.profile!=='hero'))throw Error('Phone mage appearance/HP incorrect');
+  await driver.orient(phone,input,'npc:elin');await driver.select(phone,input,'npc:elin');await driver.settle(phone);if(await phone.locator('#dialog').isHidden())throw Error('Finished Elin is not selectable on touch');await phone.screenshot({path:'/tmp/emberwild-character-phone-dialogue.png'});await input.element('dialog-close');
+  console.log('Character art: native touch mage creation, weighted face, HP, NPC selection/approach/dialogue passed');
+ }finally{await context.close();}
+}
+module.exports={run};
+if(require.main===module)(async()=>{const browser=await chromium.launch({executablePath:process.env.EMBERWILD_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']}),errors=[];try{await run(browser,errors);console.log(JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

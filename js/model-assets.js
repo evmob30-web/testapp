@@ -58,7 +58,10 @@ function attach(T,rig,flame,appearance){
     });
     if(!skeletons.has(source.skeleton))skeletons.set(source.skeleton,new T.Skeleton(bones,source.skeleton.boneInverses.map(m=>m.clone())));
     const skeleton=skeletons.get(source.skeleton);
-    const mesh=new T.SkinnedMesh(source.geometry,source.material.clone());
+    const profile=rig.group.userData.npc||'hero',polish=root.EmberCharacterArt;
+    const mesh=new T.SkinnedMesh(polish?polish.kit(T).geometry(source,profile):source.geometry,source.material.clone());
+    polish?.finishMaterial(mesh.material);
+    if(profile!=='hero'&&id==='classic'&&mesh.material.name==='metal')mesh.visible=false;
     mesh.name=source.name;mesh.castShadow=true;mesh.frustumCulled=false;
     mesh.bind(skeleton,new T.Matrix4());variant.add(mesh);
    });

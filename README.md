@@ -1,6 +1,8 @@
 # Emberwild — speelervaring · reviewbranch
 
 
+De speler en menselijke NPC’s zijn verder uitgewerkt met nieuwe gelaatstrekken, duidelijkere ogen, een passend leren vest, kleinere schouderstukken en beter aansluitende dorpskleding. De character creator toont het volledige model. Classes, animaties, uitrusting en opgeslagen voortgang blijven behouden. [Personages, bestanden en controles](docs/CHARACTER_ART.md).
+
 Lindehaard en het Schemerwoud zijn verder aangekleed: vakwerkhuizen met geschilderde daken, warme ramen en werkplekken, een waterput, vollere loofbomen en sparren, begroeide padbermen en een verweerde stenen ruïne. De scenery deelt geometrie en materialen; Beeldkwaliteit → Laag verdunt de begroeiing in plaats van deze volledig te verwijderen en schakelt rook uit. De gewone spelcamera toont buiten meer van de omgeving en kan met het muiswiel of knijpen uitzoomen tot 28 meter. De bestaande grond, looproutes, quests en opgeslagen voortgang blijven behouden. [Omgeving, bestanden, meetresultaten en tests](docs/ENVIRONMENT_ART.md).
 
 Deze branch **`feature/quest-loot-system`** verbetert de speelervaring op pc en touch: originele vaardigheidspictogrammen, cooldownringen en beschikbaarheidsredenen, duidelijke gevechtsuitkomsten en doelmarkering, korte wandelingen en voortgangsafhankelijke begroetingen voor dorpsbewoners, een optionele introductie en instelbare beeldkwaliteit. [Werking, bestanden en tests](docs/PLAY_EXPERIENCE.md).
