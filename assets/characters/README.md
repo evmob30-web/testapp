@@ -1,4 +1,10 @@
-# Originele Emberwild-personages
+# Emberwild-personages
+
+De huidige game vervangt de anatomie van deze eerdere GLBs tijdens het laden door
+de nieuwe, aangepaste **CC0 MakeHuman**-basis en geschilderde kledingmaterialen.
+Zie [bron en licentie](NOTICE-HERO.md) en [werking en opnieuw bouwen](../../docs/CHARACTER_ART.md).
+De onderstaande bestanden blijven bron voor de spelrig, behouden details en de
+reserve. Openen van alleen de ruwe GLB toont de eerdere versie.
 
 Versie 1.3 bevat `ember-adventurer.glb` (klassieke avonturier) en `flame-guardian.glb` (Flame Guardian). Beide zijn zelfstandige glTF 2.0-bestanden met gewogen meshes, twintig benoemde botten, PBR-materialen en een ingesloten originele PNG-materiaalatlas van 512 × 256 pixels en geschilderde vertexkleuren. Er zijn geen gekochte modellen of externe game-assets gebruikt.
 

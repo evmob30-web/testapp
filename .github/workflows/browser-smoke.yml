@@ -4,6 +4,8 @@ on:
     paths:
       - 'js/**'
       - 'assets/characters/**'
+      - 'assets/textures/**'
+      - 'scripts/build-anatomical-hero.py'
       - 'vendor/GLTFLoader.js'
       - 'index.html'
       - 'scripts/browser-start.cjs'

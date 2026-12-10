@@ -1,45 +1,125 @@
-# Personages bij de vernieuwde Schemervallei
+# Geschilderde fantasy-personages
 
-De speler en de zes menselijke NPC's hebben een gezamenlijke verdere uitwerking gekregen. De oorspronkelijke geschilderde fantasiestijl blijft de basis. Deze ronde verandert de modellen die daadwerkelijk in de character creator, gesprekken en gameplay worden gerenderd.
+De speler en de zes menselijke NPC's gebruiken een nieuwe anatomische basis,
+met volwassen mannelijke en vrouwelijke verhoudingen, doorlopende gezichtsvlakken,
+oren, oogleden, neus, lippen en gedetailleerde vingers. Het doel is een volwassen,
+geschilderde fantasierichting. De modellen verschijnen in de echte character
+creator, de gewone spelcamera en bestaande NPC-gesprekken.
 
-## Uiterlijk
+[Echt spelbeeld van Bram](../assets/previews/character-bram.webp) ·
+[Echt spelbeeld van Elin](../assets/previews/character-elin.webp).
+Deze voorbeelden gebruiken de normale NPC-camera, zonder vervangende renderer.
 
-- Nieuw gevormde gezichten met rondere kaken, zachtere wangen en neusbruggen, begrensde oogoppervlakken, gekleurde irissen, kleine lichtpuntjes, oogleden en minder zware wenkbrauwen.
-- Eigen gelaatsvormen voor Elin, Bram, Mira, Tovin, Rowan en Lyra. Haar-, huid- en oogkleur blijven de bestaande, onafhankelijk instelbare keuzes.
-- Een passend leren vest met twee gebogen voorpanden en kleine sluitingen vervangt de grote, losse borstplaat van de basisreiziger. Verzameld borstpantser ligt met een echte dieptemarge over dit vest.
-- Kleinere schouderstukken voor de avonturier. Bosbewoners dragen hun eigen omslagdoek; dorpsbewoners dragen hun eigen schort of mantel in plaats van onderdelen van het avonturierspantser daar doorheen.
-- Passender schorten en omslagdoeken, gesloten bovenzijden van de stoffen schouders en een brilbrug die Tovins neus vrijlaat. Gladde naadnormalen en mattere huid en leer verminderen de plastic uitstraling.
-- De character creator kadert het hele personage, inclusief het haar en de voeten.
+## Wat zichtbaar verandert
 
-Classes, gevechten, wapens, loop- en gespreksanimaties, uitrustingsbonussen en opgeslagen personages gebruiken hun bestaande systemen. Wolven en eindbazen hebben hun bestaande afzonderlijke modellen behouden.
+- Een anatomische, gewogen mesh vervangt de eenvoudige romp, ledematen en gezichten.
+  Elin, Mira en Lyra gebruiken de vrouwelijke basis; de speler en overige NPC's de
+  mannelijke basis. De bestaande uiterlijkkeuzes en NPC-identiteiten blijven gelden.
+- Een passend leren jasje, echte randbiezen, een diagonale riem met gestikte randen
+  en gesp. Borstpantser vervormt mee met dezelfde botten en ligt 0,035 speleenheid
+  boven het basisjasje. Aan- en uitdoen gebruikt dezelfde uitrustingsslots.
+- Een geschilderde materiaalatlas voor bewerkt leer, geborduurde stof, staal en
+  goudkleurige versieringen, met subtiel reliëf. De atlas is specifiek voor de game
+  gegenereerd. Haar gebruikt een gedeelde loktextuur. Huid blijft mat.
+- Bestaande kapsels, capes, laarzen, wapens, schorten, omslagdoeken, brillen en
+  andere NPC-accessoires zijn behouden en waar nodig op het nieuwe hoofd gepast.
+  Ook de dorpskleding krijgt de nieuwe materialen.
+- De character creator toont het volledige model, inclusief haar en voeten.
 
-## Werking en prestaties
+Classes, gevechten, beweging, rollen, wapenbevestigingen, uitrustingsbonussen,
+quests en opslag gebruiken hun bestaande systemen. Wolven en eindbazen behouden
+hun eigen modellen. Dit voegt geen class- of geslachtskeuzescherm toe.
 
-`js/character-art.js` maakt de gedeelde gezichtssculpturen en past bij het laden de vertexbuffers van de bestaande GLB-modellen aan. Oude, volledig aan het hoofd gebonden vlakken worden verwijderd en de nieuwe vlakken aan hetzelfde hoofdbot gebonden. De basisreiziger krijgt een passend vest op het bestaande borstbot. Gewichten van mouwen en benen, de benoemde botten en bevestigingspunten voor wapens en gear blijven behouden.
+## Bron en auteurswerk
 
-De originele GLB-bestanden en hun ingebedde offline kopieën zijn ongewijzigd. De zichtbare afwerking gebeurt in de bestaande modeladapter en werkt daardoor ook zonder extra downloads of backend. Rechtstreeks bekijken van uitsluitend het ruwe GLB-bestand in een externe viewer toont nog de oorspronkelijke basis; de bijgewerkte game en creator passen de afwerking toe.
+De anatomische basis, brongewichten, bronrig en volwassen morph-data komen uit de
+**CC0 MakeHuman hm08**-assetcollectie op een vastgepinde commit. Hiervoor is alleen
+grafische data gebruikt, geen MakeHuman-programmacode. Emberwild past de mesh aan,
+past kleding en vingers, maakt eigen details en koppelt de oppervlakken aan de
+bestaande twintig spelbotten. De benoemde botten en rusttransformaties van de game
+zijn ongewijzigd.
 
-Geometrie wordt eenmaal per bronmodel en gelaatsprofiel gebouwd en gecachet. Dezelfde NPC-profielen delen de nieuwe buffers; rompen en geanimeerde kleding behouden hun gedeelde brongeometrie. Iedere actor houdt eigen materialen en botten. Er komen geen extra SkinnedMesh-drawcalls voor de gezichten bij en er wordt tijdens lopen of vechten geen gezicht opnieuw opgebouwd. De bestaande reservemodellen blijven bruikbaar als een GLB niet kan laden.
+Zie [bronnen en licentie](../assets/characters/NOTICE-HERO.md). Er worden geen
+Warcraft-assets gebruikt. De oorspronkelijke GLBs blijven als bron voor de rig,
+behouden kledingdetails en als reserve beschikbaar. Alleen die ruwe GLBs openen
+in een externe viewer toont dus nog het oude basismodel.
 
-## Bestanden
+## Bestanden en opnieuw bouwen
 
-- `js/character-art.js`: gezichtssculptuur, profielen, gebogen basisvest, behoud van botgewichten en gecachete geometrie.
-- `js/model-assets.js`: koppeling van de afwerking aan speler, preview en NPC's.
-- `js/hero-art.js`: gladde loftnaden, gebogen leren uitrusting en kleinere gewone schouderstukken.
-- `js/equipment.js`: matter leer voor gewone uitrusting.
-- `js/forest-actors.js` en `js/village-actors.js`: passendere mantels, schorten, schouders en bril.
-- `js/appearance.js`: vollediger kader voor het creator-model.
-- `index.html`: laadvolgorde en nieuwe cacheversies.
-- `tests/model-assets.test.cjs`: behoud van de bestaande modelcontroles en nieuwe controles voor profielen, gewichten, budget en vestlagen.
-- `scripts/browser-character-art.cjs`, `scripts/browser-start.cjs` en `.github/workflows/browser-smoke.yml`: echte spelbeelden en automatische browsercontroles.
+| Bestand | Functie |
+| --- | --- |
+| `scripts/build-anatomical-hero.py` | Downloadt vastgepinde CC0-brondata, past volwassen vormen toe, retarget, maakt kledingdetails en schrijft het pakket |
+| `js/hero-model-data.js` | Ingebedde, gequantiseerde en gzip-gecomprimeerde mannelijke/vrouwelijke meshes met gewichten en bronvermelding |
+| `js/hero-model.js` | Eenmalig uitpakken, geometriecache, materiaalatlas, modeladapter, accessoirepasvorm en gewogen borstpantser |
+| `assets/textures/hero-materials.webp` | Geschilderde kleding- en metaalatlas |
+| `js/hero-material-data.js` | Identieke ingebedde WebP voor starten zonder asset-downloads |
+| `js/model-assets.js` | Koppeling aan speler, creator en NPC's; reserve bij niet beschikbaar model |
+| `js/equipment.js` | Past gewogen borstpantser in de bestaande vijf uitrustingsslots |
+| `js/character-art.js` | Eerdere afwerking, ook bruikbaar als reserve |
+| `assets/characters/NOTICE-HERO.md`, `CC0-1.0.txt` | Bronbestanden, commit en licentie |
 
-## Validatie
+Alleen voor opnieuw bouwen zijn **Python 3 + NumPy**, Node.js en toegang tot de
+vastgepinde bronassets nodig:
 
-- `node --test tests/*.cjs`: 258 tests. De nieuwe controles verifiëren verschillende kaakvormen, gedeelde geometrie per profiel, behoud van mouwgeometrie, eindige posities en normalen, genormaliseerde gewichten, de oorspronkelijke botten, grondcontact, een begrensd vertexbudget en echte ruimte tussen vest en uitgerust borstpantser.
-- `node scripts/browser-character-art.cjs`: Chromium/WebGL met de echte character creator voor Wachter, Magiër en Woudloper, Flame Guardian, een gekozen huidskleur, nieuwe held met 115 HP/startpantser en herstel na herladen. Daarna alle zes NPC's via de normale E-interactie en hun eigen bestaande gesprekscamera.
-- Pixel 7-emulatie: een nieuwe Magiër met 90 HP, echte touchbediening van de creator, aantikken en automatisch benaderen van Elin, en de normale NPC-dialoog.
-- Visueel bekeken: creator en daadwerkelijke NPC-gesprekken. De nieuwe voorbeelden gebruiken de normale gamecamera/creator; er wordt geen aparte camera of renderer voor een mooier voorbeeld aangemaakt.
+```sh
+python3 scripts/build-anatomical-hero.py
+```
 
-Gericht opnieuw uitvoeren: `node scripts/browser-start.cjs --characters-only`. Start vooraf een lokale HTTP-server; stel zo nodig `EMBERWILD_BASE_URL` en `EMBERWILD_CHROMIUM_PATH` in. Screenshots verschijnen in het bestaande Actions-artifact `emberwild-browser-screenshots`, met bestandsnamen `emberwild-character-*.png`.
+Brondata wordt buiten de repository gecachet in de tijdelijke map
+`emberwild-human-source`. Stel eventueel `EMBERWILD_ART_SOURCE` in op een eigen
+cachemap. Gecomprimeerde uitvoer is deterministisch. De oude GLB-generator is
+afzonderlijk; die hoeft voor deze anatomische modellen niet te worden uitgevoerd.
+De materiaalatlas is een kunstasset en wordt door de meshgenerator niet veranderd.
 
-De browsertests gebruiken Chromium met software-WebGL. Fysieke Android/iOS-apparaten, Safari en hardwareframerates zijn niet getest. Dit is een visuele modelronde; de volledige verhaalcampagne per class is niet opnieuw uitgespeeld. De bestaande integratietests blijven quests, combat, uitrusting, opslag, rollen en animatiecontact controleren.
+Spelen heeft **geen buildstap, backend of externe API** nodig. Alle Three.js-code,
+meshes en texturen zijn lokaal of ingebed. Dit werkt via GitHub Pages op het
+bestaande subpad en rechtstreeks via `index.html` in een recente desktopbrowser.
+Recente Edge/Chromium, Android-browsers en Safari ondersteunen gzip
+`DecompressionStream` en WebP. Zonder decompressieondersteuning of bij beschadigde
+nieuwe assets blijft de eerdere gewogen character-versie beschikbaar.
+
+## Prestaties
+
+De bron bevat ongeveer 12.000 vertices per lichaamsvariant, verdeeld over huid,
+handschoenen, kleding, ogen en kleine details. De game combineert deze in de
+bestaande materiaalbatches, met aparte buffers voor de twee outfits en NPC-profielen.
+Geometrie, atlas en kledingtexturen worden gecachet; botten en veranderlijke kleuren
+blijven per personage gescheiden. Uitpakken en opbouwen gebeurt eenmaal, niet in
+de animatielus. Nieuwe borstuitrusting voegt twee gewogen meshes toe wanneer deze
+gedragen wordt. Mobiele beeldkwaliteit en de bestaande animaties blijven gelden.
+
+## Controles
+
+```sh
+node --test tests/*.cjs
+python3 -m http.server 8765 --bind 127.0.0.1
+# In een tweede terminal:
+node scripts/browser-start.cjs --characters-only
+```
+
+`tests/anatomical-hero.test.cjs` controleert de werkelijk ingepakte nieuwe modellen:
+CC0-herkomst, beide lichaamsvarianten, eindige geometrie, geldige botindices,
+genormaliseerde gewichten, budget, echte elleboogvervorming, onafhankelijke kleuren,
+grondvrijheid tijdens rollen, borstpantserlagen, uitrustingsbonussen en de reserve
+zonder gzip-ondersteuning. De bestaande modeltests blijven de eerdere route testen.
+De complete Node-suite bevat 264 geslaagde tests. Opnieuw bouwen met dezelfde
+brondata leverde een byte-identiek ingepakt model op.
+
+`scripts/browser-character-art.cjs` controleert in Chromium/WebGL de drie echte
+classvoorbeelden, Flame Guardian, gekozen huidskleur, het laden van de geschilderde
+atlas, startpantser/HP, herladen en de zes NPC's via de normale interactie en
+gesprekscamera. Pixel 7-emulatie gebruikt echte touch-events voor een nieuwe Magiër
+en het selecteren, automatisch benaderen en aanspreken van Elin. Screenshots komen
+in het Actions-artifact `emberwild-browser-screenshots` als `emberwild-character-*.png`.
+Ook direct openen via `file://` wordt gecontroleerd. De aparte
+`scripts/browser-starter-armor.cjs` controleert startuitrusting, volle HP,
+uitdoen/herladen en bestaande lege of aangepaste slots op desktop, telefoon en tablet.
+De beheerde cloudbrowser blokkeerde `file://` met `ERR_BLOCKED_BY_ADMINISTRATOR`;
+die specifieke navigatietest is hier overgeslagen en wordt in een browser zonder
+die beheerregel wel uitgevoerd. De ingebedde WebP is byte-voor-byte met het
+bronbestand vergeleken; de echte game met ingebedde assets is via lokale HTTP getest.
+
+De browsertests gebruiken Chromium met software-WebGL. Fysieke Android/iOS-apparaten,
+Safari en hardwareframerates zijn niet getest. De volledige verhaalcampagne per
+class wordt voor deze modelronde niet opnieuw uitgespeeld; de bestaande tests blijven
+quests, combat, uitrusting, opslag, rollen en animatiecontact controleren.
