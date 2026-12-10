@@ -243,7 +243,12 @@ function create(T,scene,colliders,cameraMeshes){
  function finish(){
   for(const [key,b]of batches){
    const m=new T.InstancedMesh(b.geometry,b.material,b.matrices.length);m.name='Scenery:'+key;
-   b.matrices.forEach((matrix,i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,b.colors[i]);});
+   const order=b.matrices.map((_,i)=>i);
+   // A reduced instance count must sample the entire valley, rather than only
+   // drawing the first stretch of path or the first few trees in build order.
+   if(b.detail)for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+   order.forEach((source,i)=>{m.setMatrixAt(i,b.matrices[source]);m.setColorAt(i,b.colors[source]);});
+   m.userData.fullCount=m.count;
    m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.receiveShadow=true;m.castShadow=!b.detail;
    m.computeBoundingSphere();root.add(m);if(b.detail)detailMeshes.push(m);
    stats.batches++;stats.instances+=m.count;stats.triangles+=(b.geometry.index?b.geometry.index.count:b.geometry.attributes.position.count)/3*m.count;
@@ -251,7 +256,7 @@ function create(T,scene,colliders,cameraMeshes){
   smoke=new T.InstancedMesh(geometries.leaf,new T.MeshBasicMaterial({color:'#e4ddc9',transparent:true,opacity:.07,depthWrite:false}),chimneys.length*6);smoke.name='ChimneySmoke';smoke.instanceMatrix.setUsage(T.DynamicDrawUsage);smoke.frustumCulled=false;root.add(smoke);detailMeshes.push(smoke);update(0);
   batches.clear();return stats;
  }
- function setQuality(value){for(const m of detailMeshes)m.visible=value>=.6;}
+ function setQuality(value){for(const m of detailMeshes){if(m===smoke){m.visible=value>=.6;continue;}m.visible=true;m.count=value<.6?Math.max(1,Math.floor(m.userData.fullCount*.3)):m.userData.fullCount;}}
  return {root,stats,tree,village,ruin,groundcover,horizon,finish,setQuality,update};
 }
 globalThis.EmberEnvironmentArt={create,ground};
