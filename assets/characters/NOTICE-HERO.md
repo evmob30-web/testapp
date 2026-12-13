@@ -39,3 +39,7 @@ and all game logic remain Emberwild assets. No World of Warcraft models,
 textures, animations or other Blizzard assets are included.
 
 Rebuild instructions and runtime behavior: [CHARACTER_ART.md](../../docs/CHARACTER_ART.md).
+
+The original Emberwild facial presets and runtime sculpture in
+`js/face-profiles.js` add individual facial proportions over this foundation.
+They do not change the pinned source assets or their CC0 provenance.

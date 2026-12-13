@@ -16,9 +16,9 @@ function kit(T){
    const g=new T.BufferGeometry();for(const [name,array]of Object.entries(arrays))g.setAttribute(name,new T.Float32BufferAttribute(array,name==='uv'?2:3));g.setIndex(indices);clothes.set(role,g);
   }return clothes;
  }
- function face(profileId='hero'){
-  if(!profiles[profileId])profileId='hero';if(faces.has(profileId))return faces.get(profileId);
-  const profile=profiles[profileId],parts=new Map();
+ function face(profileId='hero',bodyType='male'){
+  if(!profiles[profileId])profileId='hero';const cacheKey=profileId+'/'+bodyType;if(faces.has(cacheKey))return faces.get(cacheKey);
+  const profile=profileId==='hero'&&bodyType==='female'?{jaw:.84,cheek:1.04,nose:.84}:profiles[profileId],parts=new Map();
   function add(role,g){if(!parts.has(role))parts.set(role,[]);if(!g.attributes.color)art.paint(g,.10);parts.get(role).push(g);}
   function oval(role,position,size,rotation=[0,0,0]){const g=new T.SphereGeometry(1,16,10);g.scale(...size);g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...rotation)));g.translate(...position);add(role,g);}
   function line(role,points,r=.006){add(role,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),14,r,5,false));}
@@ -52,14 +52,15 @@ function kit(T){
   line('skin',[[-.035,-.047,surface(-.035,-.047)+.004],[0,-.052,surface(0,-.052)+.008],[.035,-.047,surface(.035,-.047)+.004]],.005);
   const result=new Map();
   for(const [role,geometries]of parts){const arrays={position:[],normal:[],color:[],uv:[]},indices=[];for(const g of geometries){const offset=arrays.position.length/3;for(const [name,out]of Object.entries(arrays)){const attribute=g.attributes[name],size=name==='uv'?2:3;for(let i=0;i<g.attributes.position.count;i++)for(let j=0;j<size;j++)out.push(attribute?attribute.array[i*size+j]:name==='color'?1:0);}for(let i=0;i<(g.index?g.index.count:g.attributes.position.count);i++)indices.push(offset+(g.index?g.index.getX(i):i));g.dispose();}const geometry=new T.BufferGeometry();for(const [name,array]of Object.entries(arrays))geometry.setAttribute(name,new T.Float32BufferAttribute(array,name==='uv'?2:3));geometry.setIndex(indices);result.set(role,geometry);}
-  faces.set(profileId,result);return result;
+  faces.set(cacheKey,result);return result;
  }
- function geometry(source,profileId='hero'){
+ function geometry(source,profileId='hero',bodyType='male'){
   if(!profiles[profileId])profileId='hero';
-  if(!refined.has(source.geometry))refined.set(source.geometry,new Map());const cache=refined.get(source.geometry);if(cache.has(profileId))return cache.get(profileId);
+  const cacheKey=profileId+'/'+bodyType;
+  if(!refined.has(source.geometry))refined.set(source.geometry,new Map());const cache=refined.get(source.geometry);if(cache.has(cacheKey))return cache.get(cacheKey);
   const original=source.geometry,role=source.material.name,bones=source.skeleton.bones,head=bones.findIndex(b=>b.name==='head'),npc=profileId!=='hero';
   if(head<0||source.name.includes('default_hair'))return original;
-  const replacement=face(profileId).get(role),isShoulder=['metal','gold'].includes(role),classic=source.name.startsWith('classic_'),replaceVest=classic&&['leather','gold','stitch'].includes(role),index=original.attributes.skinIndex,weight=original.attributes.skinWeight;
+  const replacement=face(profileId,bodyType).get(role),isShoulder=['metal','gold'].includes(role),classic=source.name.startsWith('classic_'),replaceVest=classic&&['leather','gold','stitch'].includes(role),index=original.attributes.skinIndex,weight=original.attributes.skinWeight;
   if(!replacement&&!isShoulder&&!replaceVest)return original;
   const names=['position','normal','color','uv','skinIndex','skinWeight'],arrays=Object.fromEntries(names.map(n=>[n,[]])),ix=[],mapping=new Map(),v=new T.Vector3(),normal=new T.Vector3(),shoulderTransforms=new Map();
   const rigid=(i,predicate)=>{for(let k=0;k<4;k++)if(weight.array[i*4+k]>.999&&predicate(bones[index.array[i*4+k]]?.name))return true;return false;};
@@ -71,7 +72,7 @@ function kit(T){
   function append(g,bone){const matrix=source.skeleton.boneInverses[bone].clone().invert(),normalMatrix=new T.Matrix3().getNormalMatrix(matrix),offset=arrays.position.length/3;for(let i=0;i<g.attributes.position.count;i++){v.fromBufferAttribute(g.attributes.position,i).applyMatrix4(matrix);normal.fromBufferAttribute(g.attributes.normal,i).applyMatrix3(normalMatrix).normalize();arrays.position.push(v.x,v.y,v.z);arrays.normal.push(normal.x,normal.y,normal.z);for(const n of ['color','uv']){const a=g.attributes[n];for(let k=0;k<a.itemSize;k++)arrays[n].push(a.array[i*a.itemSize+k]);}arrays.skinIndex.push(bone,0,0,0);arrays.skinWeight.push(1,0,0,0);}for(let i=0;i<g.index.count;i++)ix.push(offset+g.index.getX(i));}
   if(replacement)append(replacement,head);
   if(replaceVest&&!['bram','mira','tovin'].includes(profileId)&&vest().has(role))append(vest().get(role),bones.findIndex(b=>b.name==='chest'));
-  const result=new T.BufferGeometry();for(const n of names)result.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(arrays[n],4):new T.Float32BufferAttribute(arrays[n],n==='uv'?2:n==='skinWeight'?4:3));result.setIndex(ix);result.computeBoundingBox();result.computeBoundingSphere();result.userData.characterArt={version:1,profile:profileId};cache.set(profileId,result);return result;
+  const result=new T.BufferGeometry();for(const n of names)result.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(arrays[n],4):new T.Float32BufferAttribute(arrays[n],n==='uv'?2:n==='skinWeight'?4:3));result.setIndex(ix);result.computeBoundingBox();result.computeBoundingSphere();result.userData.characterArt={version:1,profile:profileId};cache.set(cacheKey,result);return result;
  }
  const result={face,geometry};caches.set(T,result);return result;
 }
