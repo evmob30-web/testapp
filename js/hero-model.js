@@ -12,19 +12,37 @@ const ready=(async()=>{
  if(root.EmberHeroMaterialImage&&root.Image)atlas=await new Promise(resolve=>{const img=new root.Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=root.EmberHeroMaterialImage;});return true;
 })().catch(error=>{data=null;root.console?.warn('Emberwild: using the existing character model.',error);return false;});
 function kit(T){
- if(caches.has(T))return caches.get(T);const decoded=new Map(),combined=new WeakMap(),textures=new Map();
- function part(name,profile='hero'){
-  const sex=['elin','mira','lyra'].includes(profile)?'female':'male',key=sex+'/'+name;
+ if(caches.has(T))return caches.get(T);const decoded=new Map(),combined=new WeakMap(),textures=new Map(),faceLandmarks=new Map(),armorTemplates=new Map();
+ const faces=root.EmberFaces,facialParts=new Set(['skin','eye_white','iris','pupil','hair']);
+ function part(name,profile='hero',bodyType='male'){
+  const identity=faces?.resolve(profile,bodyType),sex=identity?.sex||(['elin','mira','lyra'].includes(profile)?'female':'male');
+  const key=(facialParts.has(name)?identity?.key||sex:sex)+'/'+name;
   if(decoded.has(key))return decoded.get(key);const raw=(data?.models?.[sex]?.parts||data?.parts)?.[name];if(!raw)return null;const g=new T.BufferGeometry();
   for(const [key,size,factor]of [['position',3,100000],['normal',3,32767],['color',3,255],['uv',2,10000],['skinWeight',4,1000000]])g.setAttribute(key,new T.Float32BufferAttribute(raw[key].map(v=>v/factor),size));
   const w=g.attributes.skinWeight;for(let i=0;i<w.count;i++){const sum=w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i);if(sum>0)w.setXYZW(i,w.getX(i)/sum,w.getY(i)/sum,w.getZ(i)/sum,w.getW(i)/sum);}
-  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(raw.skinIndex,4));g.setIndex(raw.index);g.computeBoundingBox();g.computeBoundingSphere();g.userData.anatomicalHero={version:1,part:name,sex};decoded.set(key,g);return g;
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(raw.skinIndex,4));g.setIndex(raw.index);
+  if(identity&&facialParts.has(name)){
+   if(!faceLandmarks.has(sex))faceLandmarks.set(sex,faces.landmarks(data.models?.[sex]||data));
+   const landmarks=faceLandmarks.get(sex),position=g.attributes.position,color=g.attributes.color;
+   for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i),p=faces.sculpt(x,y,z,landmarks,identity,name);position.setXYZ(i,...p);
+    if(name==='skin'){const tint=faces.tint(x,y,z,landmarks,identity);color.setXYZ(i,color.getX(i)*tint[0],color.getY(i)*tint[1],color.getZ(i)*tint[2]);}
+   }
+   g.computeVertexNormals();
+   // Weld normal seams left by the source UV islands, without changing UVs.
+   const normal=g.attributes.normal,seams=new Map();
+   for(let i=0;i<position.count;i++){const key=[position.getX(i),position.getY(i),position.getZ(i)].map(v=>Math.round(v*100000)).join('/');if(!seams.has(key))seams.set(key,[]);seams.get(key).push(i);}
+   for(const ids of seams.values())if(ids.length>1){const n=new T.Vector3();for(const i of ids)n.add(new T.Vector3().fromBufferAttribute(normal,i));n.normalize();for(const i of ids)normal.setXYZ(i,n.x,n.y,n.z);}
+   g.userData.faceProfile={id:identity.id,bodyType:sex,revision:1};
+  }
+  g.computeBoundingBox();g.computeBoundingSphere();g.userData.anatomicalHero={version:1,part:name,sex};decoded.set(key,g);return g;
  }
- function geometry(source,legacy,profile='hero'){
-  if(!data)return legacy;if(!combined.has(source.geometry))combined.set(source.geometry,new Map());const cache=combined.get(source.geometry);if(cache.has(profile))return cache.get(profile);
+ function geometry(source,legacy,profile='hero',bodyType='male'){
+  const sex=faces?.bodyType(profile,bodyType)||(['elin','mira','lyra'].includes(profile)?'female':'male'),cacheKey=profile+'/'+sex;
+  if(!data)return legacy;if(!combined.has(source.geometry))combined.set(source.geometry,new Map());const cache=combined.get(source.geometry);if(cache.has(cacheKey))return cache.get(cacheKey);
   const role=source.material.name,flame=source.name.startsWith('flame_'),bones=source.skeleton.bones;
   const pieces=[];
-  const town=['bram','mira','tovin'].includes(profile),get=name=>part(name,profile);
+  const town=['bram','mira','tovin'].includes(profile),get=name=>part(name,profile,sex);
   if(['skin','fabric','trousers','eye_white','iris','pupil','hair'].includes(role))pieces.push(get(role));
   if(role==='leather'){pieces.push(get('gloves'));if(!town){pieces.push(get('baldric'));if(!flame)pieces.push(get('jacket'));}}
   if(role==='metal'&&flame&&!town)pieces.push(get('jacket'));
@@ -50,7 +68,7 @@ function kit(T){
    };append(g,keep,true);
   }
   for(const p of pieces)append(p);
-  const result=new T.BufferGeometry();for(const n of names)result.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(arrays[n],4):new T.Float32BufferAttribute(arrays[n],sizes[n]));result.setIndex(indices);result.computeBoundingBox();result.computeBoundingSphere();result.userData.anatomicalHero={version:1,role,source:'CC0 MakeHuman hm08; Emberwild retarget and clothing'};result.userData.characterArt={version:2,profile};cache.set(profile,result);return result;
+  const result=new T.BufferGeometry();for(const n of names)result.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(arrays[n],4):new T.Float32BufferAttribute(arrays[n],sizes[n]));result.setIndex(indices);result.computeBoundingBox();result.computeBoundingSphere();result.userData.anatomicalHero={version:1,role,sex,source:'CC0 MakeHuman hm08; Emberwild retarget and clothing'};result.userData.characterArt={version:2,profile};if(faces&&facialParts.has(role))result.userData.faceProfile={id:profile,bodyType:sex,revision:1};cache.set(cacheKey,result);return result;
  }
  function texture(role,bump=false){
   const key=role+'/'+bump;if(textures.has(key))return textures.get(key);if(!root.document)return null;
@@ -82,10 +100,10 @@ function kit(T){
   m.needsUpdate=true;
  }
  function appearance(look,rig){
-  for(const group of Object.values(look?.groups||{})){group.scale.set(1.04,.86,.98);group.position.y=-.005;for(const mesh of group.children)if(mesh.isMesh){mesh.material.map=texture('hair');mesh.material.roughness=.88;mesh.material.needsUpdate=true;}}
+  for(const group of Object.values(look?.groups||{})){group.scale.set(1.04,.86,.98);group.position.set(0,-.005,.045);for(const mesh of group.children)if(mesh.isMesh){mesh.material.map=texture('hair');mesh.material.roughness=.88;mesh.material.needsUpdate=true;}}
   const head=rig?.joints.head;if(!head)return;
-  const glasses=head.getObjectByName('tovin_spectacles');if(glasses){glasses.scale.set(.68,.78,.85);glasses.position.set(0,-.085,.055);}
-  const beard=head.getObjectByName('bram_beard');if(beard)beard.position.set(0,-.025,.06);
+  const glasses=head.getObjectByName('tovin_spectacles');if(glasses){const eyes=part('iris','tovin').attributes.position,headY=data.bindMatrices[data.bones.indexOf('head')][13],eyeX=(Math.abs(eyes.getX(0))+Math.abs(eyes.getX(50)))/2;glasses.scale.set(eyeX/.092,.80,.90);glasses.position.set(0,(eyes.getY(0)+eyes.getY(50))/2-headY-.18*.80,(eyes.getZ(0)+eyes.getZ(50))/2+.018-.211*.90);}
+  const beard=head.getObjectByName('bram_beard');if(beard){beard.scale.set(1.17,1.05,1.06);beard.position.set(0,-.035,.070);}
   const band=head.getObjectByName('mira_hairband');if(band)band.scale.set(.96,.82,.90);
   const braid=head.getObjectByName('elin_braid_band');if(braid){braid.scale.setScalar(.9);braid.position.y=-.43*.86;braid.visible=!!look?.groups?.braid?.visible;}
   if(rig.group.userData.npc==='rowan')for(const obj of head.children)if(obj.isMesh&&!obj.name){obj.scale.multiply(new T.Vector3(.96,.82,.90));obj.position.multiply(new T.Vector3(.96,.82,.90));}
@@ -100,7 +118,7 @@ function kit(T){
    mesh.material.map=texture(role);mesh.material.bumpMap=texture(role,true);mesh.material.bumpScale=.002;mesh.material.needsUpdate=true;
   });
  }
- function armorGeometry(slot,trim=false){if(slot!=='chest'||!data)return null;const original=part(trim?'jacket_trim':'jacket'),g=original.clone(),p=g.attributes.position,n=g.attributes.normal,base=part('jacket');for(let i=0;i<p.count;i++){let ni=i;if(trim){let nearest=Infinity;for(let j=0;j<base.attributes.position.count;j++){const a=base.attributes.position,d=(p.getX(i)-a.getX(j))**2+(p.getY(i)-a.getY(j))**2+(p.getZ(i)-a.getZ(j))**2;if(d<nearest){nearest=d;ni=j;}}}const normals=trim?base.attributes.normal:n;p.setXYZ(i,p.getX(i)+normals.getX(ni)*.035,p.getY(i)+normals.getY(ni)*.035,p.getZ(i)+normals.getZ(ni)*.035);}g.computeBoundingBox();g.computeBoundingSphere();return g;}
+ function armorGeometry(slot,trim=false,bodyType='male'){if(slot!=='chest'||!data)return null;const sex=bodyType==='female'?'female':'male',key=sex+'/'+trim;if(armorTemplates.has(key))return armorTemplates.get(key).clone();const original=part(trim?'jacket_trim':'jacket','hero',sex),g=original.clone(),p=g.attributes.position,n=g.attributes.normal,base=part('jacket','hero',sex);for(let i=0;i<p.count;i++){let ni=i;if(trim){let nearest=Infinity;for(let j=0;j<base.attributes.position.count;j++){const a=base.attributes.position,d=(p.getX(i)-a.getX(j))**2+(p.getY(i)-a.getY(j))**2+(p.getZ(i)-a.getZ(j))**2;if(d<nearest){nearest=d;ni=j;}}}const normals=trim?base.attributes.normal:n;p.setXYZ(i,p.getX(i)+normals.getX(ni)*.035,p.getY(i)+normals.getY(ni)*.035,p.getZ(i)+normals.getZ(ni)*.035);}g.computeBoundingBox();g.computeBoundingSphere();armorTemplates.set(key,g);return g.clone();}
  const api={part,geometry,material,appearance,armorGeometry};caches.set(T,api);return api;
 }
 root.EmberHeroModel={ready,kit,get available(){return !!data;},get atlasReady(){return !!atlas;},get data(){return data;}};

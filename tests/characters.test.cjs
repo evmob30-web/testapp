@@ -10,10 +10,10 @@ test('legacy adventure migrates once with class, appearance, quests, gear and an
 });
 test('three classes keep independent progress, equipment, appearance and cloned state',()=>{
  const storage=memory(),roster=open(storage);
- for(const [i,id]of ['guardian','ranger','mage'].entries()){const state=RPG.fresh(id);state.gold=10+i;state.appearance.hairColor=['black','blonde','silver'][i];assert.equal(roster.create(i,id,state),true);state.gold=900;}
+ for(const [i,id]of ['guardian','ranger','mage'].entries()){const state=RPG.fresh(id);state.gold=10+i;state.appearance.hairColor=['black','blonde','silver'][i];state.appearance.bodyType=i===1?'female':'male';assert.equal(roster.create(i,id,state),true);state.gold=900;}
  assert.equal(roster.create(0,'replacement',RPG.fresh()),false);assert.equal(roster.create(3,'fourth',RPG.fresh()),false);
  roster.activate(1);const ranger=roster.load();assert.equal(ranger.gold,11);ranger.quest=1;ranger.gold=77;roster.save(ranger,'Liora');ranger.gold=999;
- const again=open(storage);assert.equal(again.active,1);assert.equal(again.name,'Liora');assert.equal(again.load().gold,77);assert.equal(again.load(0).gold,10);assert.equal(again.load(2).gold,12);assert.equal(again.load(2).appearance.hairColor,'silver');assert.equal(again.load(1).quest,1);assert.equal(again.load(0).quest,0);assert.equal(again.load(2).weapon,'staff');
+ const again=open(storage);assert.equal(again.active,1);assert.equal(again.name,'Liora');assert.equal(again.load().gold,77);assert.equal(again.load(0).gold,10);assert.equal(again.load(2).gold,12);assert.equal(again.load(2).appearance.hairColor,'silver');assert.equal(again.load(1).quest,1);assert.equal(again.load(0).quest,0);assert.equal(again.load(2).weapon,'staff');assert.equal(again.load(1).appearance.bodyType,'female');assert.equal(again.load(0).appearance.bodyType,'male');assert.equal(again.load(2).appearance.bodyType,'male');
 });
 test('cancelling a draft leaves storage unchanged and an occupied slot cannot be replaced',()=>{
  const storage=memory(),roster=open(storage),before=JSON.stringify(storage.values);assert.equal(roster.snapshot().slots.filter(Boolean).length,0);assert.equal(JSON.stringify(storage.values),before);

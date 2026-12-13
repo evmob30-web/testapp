@@ -15,8 +15,10 @@ header #sound{font-size:10px}#equip{color:#bde9d2;border:1px solid #a1cbb670;bor
 .creator-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1fr);gap:24px;align-items:start;margin-top:15px}
 .creator-view{background:linear-gradient(#243a33,#172921);border:1px solid #c5a76c65;border-radius:9px;overflow:hidden;text-align:center}
 #creator-canvas{width:min(100%,320px);height:auto;aspect-ratio:4/5;display:block;margin:auto}
-.creator-rotate{display:flex;justify-content:space-around;padding:9px;gap:10px}
-.creator-rotate button{border:1px solid #bca47677;background:#203b30;color:#f4e2bd;padding:9px 16px;border-radius:5px;cursor:pointer}
+.creator-rotate{display:flex;flex-wrap:wrap;justify-content:space-around;padding:9px;gap:10px}
+.creator-rotate button{border:1px solid #bca47677;background:#203b30;color:#f4e2bd;padding:9px 16px;min-height:44px;border-radius:5px;cursor:pointer}
+#creator-portrait{flex-basis:100%}
+#creator-portrait[aria-pressed="true"]{background:#405b43;border-color:#e9c98a}
 .creator-controls{display:grid;grid-template-columns:1fr;gap:5px}
 .creator-controls label{font-size:11px;letter-spacing:.06em;color:#e9c98a;margin-top:8px}
 .creator-controls select{border-radius:5px;background:#122c26;color:#f1e6cc;border:1px solid #ad996e7a;padding:9px 11px;font:13px system-ui;min-width:0}

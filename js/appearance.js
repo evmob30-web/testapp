@@ -108,6 +108,7 @@ function createPreview(T,canvas){
   rig.blade.visible=rig.guard.visible=previewWeapon==='sword';if(bowView)bowView.bow.visible=previewWeapon==='bow';
  }
  function rotate(delta){angle+=delta;}
+ function setPortrait(enabled){camera.position.set(...(enabled?[.55,2.72,1.35]:[2.6,2.7,5.3]));camera.lookAt(0,enabled?2.66:1.45,0);}
  function update(time){
   rig.group.rotation.y=angle;
   rig.animate(time,false,0,{weapon:previewWeapon});
@@ -116,7 +117,7 @@ function createPreview(T,canvas){
   assets?.animate(time);mageView?.update(1/60,time);bowView?.update(0,1/60);
   renderer.render(scene,camera);
  }
- return {select,rotate,update,renderer,rig,assets,mageView,bowView};
+ return {select,rotate,setPortrait,update,renderer,rig,assets,mageView,bowView};
 }
 root.EmberAppearance={attach,createPreview,hairColors,skinColors,eyeColors,styles};
 })(typeof window==='undefined'?globalThis:window);

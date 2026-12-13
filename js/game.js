@@ -95,7 +95,7 @@ function editAppearance(){
  selectedSkin=state.skinId;selectedAppearance=RPG.normalizeAppearance(state.appearance);selectedClass=state.classId;
  $('inventory').hidden=true;$('class-options').hidden=true;
  $('class-headline').textContent='Pas je uiterlijk aan';
- $('class-caption').textContent='Verander je kapsel en kleuren. Je klasse en avontuur blijven hetzelfde.';
+ $('class-caption').textContent='Verander je uiterlijk, kapsel en kleuren. Je klasse en avontuur blijven hetzelfde.';
  $('class-select').hidden=false;initializeCreator();showCreatorValues();
  $('class-start').textContent='Bewaar uiterlijk';
 }
@@ -115,6 +115,7 @@ for(const key of ['skin',...Object.keys(RPG.defaultAppearance())]){
 }
 $('creator-left').onclick=()=>creatorPreview?.rotate(-Math.PI/6);
 $('creator-right').onclick=()=>creatorPreview?.rotate(Math.PI/6);
+$('creator-portrait').onclick=()=>{const button=$('creator-portrait'),enabled=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'Hele personage':'Gezicht bekijken';creatorPreview?.setPortrait(enabled);};
 $('customize').onclick=editAppearance;
 for(const c of Object.values(RPG.classes)){const b=document.createElement('button');b.type='button';b.id='class-'+c.id;b.className='class-card';b.setAttribute('aria-pressed','false');const name=document.createElement('strong');name.textContent=c.name;const description=document.createElement('span');description.textContent=c.description;const stats=document.createElement('small');stats.textContent=EmberEquipment.freeStarter.reduce((hp,id)=>hp+EmberEquipment.items[id].hp,c.hp)+' gezondheid met startpantser · '+c.loadoutDescription;b.appendChild(name);b.appendChild(description);b.appendChild(stats);b.onclick=()=>selectClass(c.id);$('class-options').appendChild(b);}
 $('class-start').onclick=()=>{

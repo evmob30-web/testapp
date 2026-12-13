@@ -1,20 +1,23 @@
 # Geschilderde fantasy-personages
 
+De nieuwste gezichtsvormen, uiterlijkkeuze en portretstand staan beschreven in
+[Eigen gezichtsvormen](FACE_IDENTITIES.md). De speler kan nu ook de vrouwelijke
+basis gebruiken; iedere menselijke NPC heeft een eigen gezichtspreset.
+
 De speler en de zes menselijke NPC's gebruiken een nieuwe anatomische basis,
 met volwassen mannelijke en vrouwelijke verhoudingen, doorlopende gezichtsvlakken,
 oren, oogleden, neus, lippen en gedetailleerde vingers. Het doel is een volwassen,
 geschilderde fantasierichting. De modellen verschijnen in de echte character
 creator, de gewone spelcamera en bestaande NPC-gesprekken.
 
-[Echt spelbeeld van Bram](../assets/previews/character-bram.webp) ·
-[Echt spelbeeld van Elin](../assets/previews/character-elin.webp).
-Deze voorbeelden gebruiken de normale NPC-camera, zonder vervangende renderer.
+[Actuele portretten uit de creator](FACE_IDENTITIES.md) tonen de verschillende
+gezichtsvormen met hetzelfde kapsel en dezelfde kleuren.
 
 ## Wat zichtbaar verandert
 
 - Een anatomische, gewogen mesh vervangt de eenvoudige romp, ledematen en gezichten.
-  Elin, Mira en Lyra gebruiken de vrouwelijke basis; de speler en overige NPC's de
-  mannelijke basis. De bestaande uiterlijkkeuzes en NPC-identiteiten blijven gelden.
+  Elin, Mira en Lyra gebruiken de vrouwelijke basis; de overige NPC's de
+  mannelijke basis. De speler kiest beide varianten via het bestaande creator-scherm.
 - Een passend leren jasje, echte randbiezen, een diagonale riem met gestikte randen
   en gesp. Borstpantser vervormt mee met dezelfde botten en ligt 0,035 speleenheid
   boven het basisjasje. Aan- en uitdoen gebruikt dezelfde uitrustingsslots.
@@ -28,7 +31,7 @@ Deze voorbeelden gebruiken de normale NPC-camera, zonder vervangende renderer.
 
 Classes, gevechten, beweging, rollen, wapenbevestigingen, uitrustingsbonussen,
 quests en opslag gebruiken hun bestaande systemen. Wolven en eindbazen behouden
-hun eigen modellen. Dit voegt geen class- of geslachtskeuzescherm toe.
+hun eigen modellen. De uiterlijkkeuze staat in het bestaande creator-scherm.
 
 ## Bron en auteurswerk
 
@@ -102,7 +105,7 @@ CC0-herkomst, beide lichaamsvarianten, eindige geometrie, geldige botindices,
 genormaliseerde gewichten, budget, echte elleboogvervorming, onafhankelijke kleuren,
 grondvrijheid tijdens rollen, borstpantserlagen, uitrustingsbonussen en de reserve
 zonder gzip-ondersteuning. De bestaande modeltests blijven de eerdere route testen.
-De complete Node-suite bevat 264 geslaagde tests. Opnieuw bouwen met dezelfde
+De complete Node-suite bevat 267 geslaagde tests. Opnieuw bouwen met dezelfde
 brondata leverde een byte-identiek ingepakt model op.
 
 `scripts/browser-character-art.cjs` controleert in Chromium/WebGL de drie echte

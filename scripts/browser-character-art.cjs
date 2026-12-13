@@ -7,9 +7,9 @@ async function observePreview(page){await page.addInitScript(()=>{Object.defineP
 async function assertAnatomy(page,preview=false){
  const state=await page.evaluate(preview=>{
   const assets=preview?__characterPreview.assets:__mobileWorld.modelAssets,mesh=assets.models.getObjectByName('classic_skin'),fabric=assets.models.getObjectByName('classic_fabric');
-  return {available:EmberHeroModel.available,atlas:EmberHeroModel.atlasReady,anatomy:mesh.geometry.userData.anatomicalHero?.role,vertices:mesh.geometry.attributes.position.count,painted:!!fabric.material.map,bump:!!fabric.material.bumpMap};
+  return {available:EmberHeroModel.available,atlas:EmberHeroModel.atlasReady,anatomy:mesh.geometry.userData.anatomicalHero?.role,face:mesh.geometry.userData.faceProfile?.id,vertices:mesh.geometry.attributes.position.count,painted:!!fabric.material.map,bump:!!fabric.material.bumpMap};
  },preview);
- if(!state.available||!state.atlas||state.anatomy!=='skin'||state.vertices<4000||!state.painted||!state.bump)throw Error('Anatomical model or painted atlas failed: '+JSON.stringify(state));
+ if(!state.available||!state.atlas||state.anatomy!=='skin'||state.face!=='hero'||state.vertices<4000||!state.painted||!state.bump)throw Error('Anatomical model or painted atlas failed: '+JSON.stringify(state));
 }
 async function runOffline(browser,errors){
  const page=await browser.newPage({viewport:{width:1280,height:800}});watch(page,errors);await driver.observe(page,null);await observePreview(page);
@@ -25,28 +25,45 @@ async function run(browser,errors){
  try{
   await page.goto(url(),{waitUntil:'load'});await driver.advance(page,1);await page.locator('#play').click();await page.locator('#character-create-0').click();await page.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');
   for(const id of ['guardian','mage','ranger']){await page.locator('#class-'+id).click();await driver.advance(page,2);await assertAnatomy(page,true);const art=await page.evaluate(()=>__characterPreview.assets.models.getObjectByName('classic_skin').geometry.userData.characterArt);if(art?.profile!=='hero')throw Error('Creator did not use the finished weighted face');await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-'+id+'-creator.png'});}
+  await page.locator('#creator-portrait').click();await page.locator('#appearance-hairColor').selectOption('chestnut');
+  for(const id of ['guardian','mage','ranger'])for(const sex of ['male','female']){
+   await page.locator('#class-'+id).click();await page.locator('#appearance-bodyType').selectOption(sex);await driver.advance(page,2);
+   const face=await page.evaluate(()=>__characterPreview.assets.models.getObjectByName('classic_skin').geometry.userData.faceProfile);if(face?.bodyType!==sex)throw Error('Creator body choice not rendered: '+id+'/'+sex);
+   await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-'+id+'-'+sex+'-portrait.png'});
+  }
+  if(process.argv.includes('--portraits-only')){console.log('Face identity: all six actual creator portraits passed');return;}
+  await page.locator('#creator-portrait').click();
   await page.locator('#class-guardian').click();await page.locator('#appearance-skin').selectOption('flame_guardian');await page.locator('#appearance-skinTone').selectOption('deep');await driver.advance(page,2);await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-flame-creator.png'});
   await page.locator('#class-start').click();await driver.advance(page,25);
   await page.evaluate(async()=>{await __mobileWorld.modelAssets.ready;});await assertAnatomy(page);
+  if(!await page.evaluate(()=>__mobileState.appearance.bodyType==='female'&&__mobileWorld.modelAssets.models.getObjectByName('flame_skin').geometry.userData.faceProfile.bodyType==='female'&&__mobileWorld.player.group.getObjectByName('armor_wanderer_chest').userData.meshes[0].geometry.userData.anatomicalHero.sex==='female'))throw Error('Female body or fitted starter armor lost at creation');
   if(await page.evaluate(()=>__mobileState.hp!==115||__mobileState.armorEquipped.chest!=='wanderer_chest'||__mobileWorld.modelAssets.models.getObjectByName('flame_skin').material.color.getHexString()!=='81513e'))throw Error('Finished hero changed starter gear, HP or selected appearance');
   await page.screenshot({path:'/tmp/emberwild-character-gameplay.png'});await page.reload({waitUntil:'load'});await driver.advance(page,1);await page.locator('#play').click();await page.locator('#character-play-0').click();await driver.advance(page,2);await page.evaluate(async()=>{await __mobileWorld.modelAssets.ready;});
   if(await page.evaluate(()=>__mobileState.hp!==115||__mobileState.skinId!=='flame_guardian'||__mobileWorld.modelAssets.models.getObjectByName('flame_skin').geometry.userData.characterArt.profile!=='hero'))throw Error('Finished character did not survive reload');
+  if(!await page.evaluate(()=>__mobileState.appearance.bodyType==='female'&&__mobileWorld.modelAssets.models.getObjectByName('flame_skin').geometry.userData.faceProfile.bodyType==='female'))throw Error('Female choice did not survive reload');
+  await page.locator('#inventory-button').click();await page.locator('#customize').click();await page.locator('#appearance-bodyType').selectOption('male');await page.locator('#class-back').click();
+  if(!await page.evaluate(()=>__mobileState.appearance.bodyType==='female'&&__mobileWorld.modelAssets.models.getObjectByName('flame_skin').geometry.userData.faceProfile.bodyType==='female'))throw Error('Cancelling appearance changed the saved body');
+  const progress=await page.evaluate(()=>JSON.stringify([__mobileState.classId,__mobileState.hp,__mobileState.level,__mobileState.xp,__mobileState.gold,__mobileState.quest,__mobileState.armorEquipped]));
+  await page.locator('#inventory-button').click();await page.locator('#customize').click();await page.locator('#appearance-bodyType').selectOption('male');await page.locator('#class-start').click();
+  if(!await page.evaluate(before=>__mobileState.appearance.bodyType==='male'&&__mobileWorld.modelAssets.models.getObjectByName('flame_skin').geometry.userData.faceProfile.bodyType==='male'&&JSON.stringify([__mobileState.classId,__mobileState.hp,__mobileState.level,__mobileState.xp,__mobileState.gold,__mobileState.quest,__mobileState.armorEquipped])===before,progress))throw Error('Editing body changed progress or did not replace the live model');
+  console.log('Face identity: male/female portraits for all classes, female creation/armor/reload, cancelling and saving an appearance edit passed');
   console.log('Character art: all three real class previews, Flame Guardian, skin choice, starter armor/HP and reload passed');
  }catch(error){await page.screenshot({path:'/tmp/emberwild-character-creator-failure.png'}).catch(()=>{});throw error;}finally{await page.close();}
  for(const [id,x,z]of [['elin',-3,18],['bram',8,20],['mira',6,26],['tovin',-23,-30],['rowan',12,10],['lyra',-20,26]]){
   const npc=await browser.newPage({viewport:{width:1280,height:800}});watch(npc,errors);await driver.observe(npc,{version:1,classId:id==='lyra'?'mage':'guardian',level:1,hp:100,x,z,sideQuest:id==='tovin'?1:0});
   try{
    await npc.goto(url(),{waitUntil:'load'});await driver.advance(npc,1);await npc.locator('#play').click();await npc.locator('#character-play-0').click();await npc.evaluate(async()=>{await Promise.all([...__mobileWorld.npcActors.values()].map(n=>n.actor.ready));});await driver.advance(npc,20);await npc.keyboard.press('KeyE');await driver.advance(npc,35);
-   const state=await npc.evaluate(id=>{const mesh=__mobileWorld.npcActors.get(id).actor.assets.models.getObjectByName('classic_skin');return {speaker:__mobileWorld.conversation?.id,profile:mesh.geometry.userData.characterArt?.profile,anatomy:mesh.geometry.userData.anatomicalHero?.role};},id);if(state.speaker!==id||state.profile!==id||state.anatomy!=='skin')throw Error('Wrong finished NPC/dialogue '+id+': '+JSON.stringify(state));
+   const state=await npc.evaluate(id=>{const mesh=__mobileWorld.npcActors.get(id).actor.assets.models.getObjectByName('classic_skin');return {speaker:__mobileWorld.conversation?.id,profile:mesh.geometry.userData.characterArt?.profile,anatomy:mesh.geometry.userData.anatomicalHero?.role,face:mesh.geometry.userData.faceProfile};},id);if(state.speaker!==id||state.profile!==id||state.anatomy!=='skin'||state.face?.id!==id||state.face?.bodyType!==(['elin','mira','lyra'].includes(id)?'female':'male'))throw Error('Wrong finished NPC/dialogue '+id+': '+JSON.stringify(state));
    await npc.screenshot({path:'/tmp/emberwild-character-'+id+'-dialogue.png'});await npc.locator('#dialog-close').click();await driver.advance(npc,15);
   }finally{await npc.close();}
  }
  console.log('Character art: Elin, Bram, Mira, Tovin, Rowan and Lyra in their real dialogue camera passed');
  const context=await browser.newContext({...devices['Pixel 7'],viewport:{width:915,height:412},screen:{width:915,height:412},isMobile:true,hasTouch:true}),phone=await context.newPage();watch(phone,errors);await driver.observe(phone,null);
  try{
-  await phone.goto(url(),{waitUntil:'load'});await driver.advance(phone,1);const input=await driver.fingers(phone);await input.element('play');await input.element('character-create-0');await input.element('class-mage');await phone.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');await input.element('class-start');await driver.advance(phone,20);
+  await phone.goto(url(),{waitUntil:'load'});await driver.advance(phone,1);const input=await driver.fingers(phone);await input.element('play');await input.element('character-create-0');await input.element('class-mage');await phone.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');await phone.locator('#appearance-bodyType').selectOption('female');await input.element('creator-portrait');await driver.advance(phone,2);await phone.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-phone-female-portrait.png'});await input.element('class-start');await driver.advance(phone,20);
   await phone.evaluate(async()=>{await __mobileWorld.modelAssets.ready;});await assertAnatomy(phone);
   if(await phone.evaluate(()=>__mobileState.classId!=='mage'||__mobileState.hp!==90||__mobileWorld.modelAssets.models.getObjectByName('classic_skin').geometry.userData.characterArt.profile!=='hero'))throw Error('Phone mage appearance/HP incorrect');
+  if(!await phone.evaluate(()=>__mobileState.appearance.bodyType==='female'&&__mobileWorld.modelAssets.models.getObjectByName('classic_skin').geometry.userData.faceProfile.bodyType==='female'))throw Error('Touch creator did not keep the female body choice');
   await driver.orient(phone,input,'npc:elin');await driver.select(phone,input,'npc:elin');await driver.settle(phone);if(await phone.locator('#dialog').isHidden())throw Error('Finished Elin is not selectable on touch');await phone.screenshot({path:'/tmp/emberwild-character-phone-dialogue.png'});await input.element('dialog-close');
   console.log('Character art: native touch mage creation, weighted face, HP, NPC selection/approach/dialogue passed');
  }finally{await context.close();}
