@@ -11,7 +11,7 @@ geschilderde fantasierichting. De modellen verschijnen in de echte character
 creator, de gewone spelcamera en bestaande NPC-gesprekken.
 
 [Actuele portretten uit de creator](FACE_IDENTITIES.md) tonen de verschillende
-gezichtsvormen met hetzelfde kapsel en dezelfde kleuren.
+gezichtsvormen en drie aanzichten van de vernieuwde mannelijke held.
 
 ## Wat zichtbaar verandert
 
@@ -53,6 +53,7 @@ in een externe viewer toont dus nog het oude basismodel.
 | --- | --- |
 | `scripts/build-anatomical-hero.py` | Downloadt vastgepinde CC0-brondata, past volwassen vormen toe, retarget, maakt kledingdetails en schrijft het pakket |
 | `js/hero-model-data.js` | Ingebedde, gequantiseerde en gzip-gecomprimeerde mannelijke/vrouwelijke meshes met gewichten en bronvermelding |
+| `js/male-portrait.js` | Gezicht, hals, gebogen ogen, wenkbrauwen, kapselpasvorm en materialen van de mannelijke speler |
 | `js/hero-model.js` | Eenmalig uitpakken, geometriecache, materiaalatlas, modeladapter, accessoirepasvorm en gewogen borstpantser |
 | `assets/textures/hero-materials.webp` | Geschilderde kleding- en metaalatlas |
 | `js/hero-material-data.js` | Identieke ingebedde WebP voor starten zonder asset-downloads |
@@ -105,7 +106,7 @@ CC0-herkomst, beide lichaamsvarianten, eindige geometrie, geldige botindices,
 genormaliseerde gewichten, budget, echte elleboogvervorming, onafhankelijke kleuren,
 grondvrijheid tijdens rollen, borstpantserlagen, uitrustingsbonussen en de reserve
 zonder gzip-ondersteuning. De bestaande modeltests blijven de eerdere route testen.
-De complete Node-suite bevat 267 geslaagde tests. Opnieuw bouwen met dezelfde
+Opnieuw bouwen met dezelfde
 brondata leverde een byte-identiek ingepakt model op.
 
 `scripts/browser-character-art.cjs` controleert in Chromium/WebGL de drie echte
@@ -113,7 +114,7 @@ classvoorbeelden, Flame Guardian, gekozen huidskleur, het laden van de geschilde
 atlas, startpantser/HP, herladen en de zes NPC's via de normale interactie en
 gesprekscamera. Pixel 7-emulatie gebruikt echte touch-events voor een nieuwe Magiër
 en het selecteren, automatisch benaderen en aanspreken van Elin. Screenshots komen
-in het Actions-artifact `emberwild-browser-screenshots` als `emberwild-character-*.png`.
+in het Actions-artifact `emberwild-browser-controls` als `emberwild-character-*.png`.
 Ook direct openen via `file://` wordt gecontroleerd. De aparte
 `scripts/browser-starter-armor.cjs` controleert startuitrusting, volle HP,
 uitdoen/herladen en bestaande lege of aangepaste slots op desktop, telefoon en tablet.

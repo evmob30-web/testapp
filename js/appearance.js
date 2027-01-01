@@ -71,7 +71,7 @@ for(const style of styles){const g=new T.Group();g.name='appearance_hair_'+style
   for(const [key,group] of Object.entries(groups))group.visible=key===hairstyle;
   for(const eye of classicEyes)eye.visible=skinId!=='flame_guardian';
  }
- function animate(time){for(const [name,group] of Object.entries(groups))if(group.visible){group.rotation.z=.012*Math.sin(time*2.1);group.rotation.x=.018*Math.sin(time*1.8);}}
+ function animate(time){for(const group of Object.values(groups))if(group.visible&&!group.userData.fittedHair){group.rotation.z=.012*Math.sin(time*2.1);group.rotation.x=.018*Math.sin(time*1.8);}}
  return {apply,animate,groups,classicEyes,flameHair};
 }
 function createPreview(T,canvas){
@@ -83,7 +83,7 @@ function createPreview(T,canvas){
  const scene=new T.Scene();scene.background=new T.Color('#162b31');
  const camera=new T.PerspectiveCamera(37,320/400,.1,40);
  camera.position.set(2.6,2.7,5.3);camera.lookAt(0,1.45,0);
- scene.add(new T.HemisphereLight('#fff0d6','#294036',2.6));
+ const ambient=new T.HemisphereLight('#fff0d6','#294036',2.6);scene.add(ambient);
  const light=new T.DirectionalLight('#ffd6a2',3);light.position.set(-3,7,5);scene.add(light);
  const rim=new T.DirectionalLight('#77bad1',2.6);rim.position.set(3,4,-3);scene.add(rim);
  const fill=new T.DirectionalLight('#bfcbc5',.8);fill.position.set(4,1,4);scene.add(fill);
@@ -96,8 +96,20 @@ function createPreview(T,canvas){
  const mageView=root.EmberMage?.attach(T,rig),bowView=root.EmberArchery?.attach(T,rig);scene.add(rig.group);
  let previewWeapon='sword';
  assets?.ready.then(()=>{canvas.dataset.characterModel=assets.status;});
- let angle=.35;
+ let angle=.35,portrait=false,male=true;
+ function frame(){
+  const close=portrait&&male;
+  camera.fov=close?24.6:37;camera.updateProjectionMatrix();
+  camera.position.set(...(close?[.60,2.68,1.64]:portrait?[.55,2.72,1.35]:[2.6,2.7,5.3]));
+  if(close)camera.lookAt(.044*Math.sin(angle),2.665,.044*Math.cos(angle));
+  else camera.lookAt(0,portrait?2.66:1.45,0);
+  ambient.color.set(close?'#e4e6ff':'#fff0d6');ambient.groundColor.set(close?'#755966':'#294036');ambient.intensity=close?1.13:2.6;
+  light.color.set(close?'#fff1ef':'#ffd6a2');light.position.set(...(close?[7,3.8,2.6]:[-3,7,5]));light.intensity=close?2.53:3;
+  rim.color.set(close?'#becff5':'#77bad1');rim.position.set(...(close?[-2,4,-4]:[3,4,-3]));rim.intensity=close?2.05:2.6;
+  fill.color.set(close?'#d9e3ff':'#bfcbc5');fill.position.set(...(close?[-4,1,3]:[4,1,4]));fill.intensity=close?.49:.8;
+ }
  function select(skinId,appearance,classId='guardian'){
+  male=appearance?.bodyType!=='female';frame();
   const isFlame=skinId==='flame_guardian';
   flame.setVisible(isFlame);
   rig.setSkin(isFlame?'flame_guardian':classId);
@@ -107,8 +119,8 @@ function createPreview(T,canvas){
   previewWeapon=classId==='mage'?'staff':classId==='ranger'?'bow':'sword';rig.group.userData.weapon=previewWeapon;
   rig.blade.visible=rig.guard.visible=previewWeapon==='sword';if(bowView)bowView.bow.visible=previewWeapon==='bow';
  }
- function rotate(delta){angle+=delta;}
- function setPortrait(enabled){camera.position.set(...(enabled?[.55,2.72,1.35]:[2.6,2.7,5.3]));camera.lookAt(0,enabled?2.66:1.45,0);}
+ function rotate(delta){angle+=delta;if(portrait&&male)frame();}
+ function setPortrait(enabled){portrait=enabled;frame();}
  function update(time){
   rig.group.rotation.y=angle;
   rig.animate(time,false,0,{weapon:previewWeapon});

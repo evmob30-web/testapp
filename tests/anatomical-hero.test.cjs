@@ -10,7 +10,7 @@ function environment(decode=true){
  class BitmapLoader extends THREE.Loader{constructor(...a){super(...a);this.isImageBitmapLoader=true;}load(url,done){Promise.resolve().then(()=>done({width:512,height:256,close(){}}));}}
  const env={THREE:{...THREE,ImageBitmapLoader:BitmapLoader},console:{...console,warn:(...a)=>warnings.push(a)},warnings,URL,Blob,Response,DecompressionStream:decode?DecompressionStream:undefined,fetch,atob,TextDecoder,setTimeout,createImageBitmap:async()=>({width:64,height:64,close(){}})};
  env.window=env;env.self=env;vm.createContext(env);
- for(const name of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/hero-model-data.js','js/hero-material-data.js','js/face-profiles.js','js/hero-model.js','js/model-assets.js','js/equipment.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,name),'utf8'),env,{filename:name});
+ for(const name of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/hero-model-data.js','js/hero-material-data.js','js/face-profiles.js','js/male-portrait.js','js/hero-model.js','js/model-assets.js','js/equipment.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,name),'utf8'),env,{filename:name});
  return env;
 }
 function avatar(env){const rig=env.EmberCharacterRig.create(THREE),flame=env.EmberFlameGuardian.decorate(THREE,rig),look=env.EmberAppearance.attach(THREE,rig,flame),assets=env.EmberModelAssets.attach(THREE,rig,flame,look);return {rig,flame,look,assets};}
@@ -92,4 +92,71 @@ test('changing body choice swaps cached surfaces and fitted armor without replac
   assert.equal(equipment.groups.wanderer_chest.userData.meshes[0].geometry.userData.anatomicalHero.sex,sex);assert.equal(env.EmberEquipment.bonuses(state).hp,15);assert.strictEqual(copy.assets.models.getObjectByName('classic_skin').geometry,original);
  }
  a.assets.setLook('classic',{bodyType:'male'});assert.strictEqual(a.assets.models.getObjectByName('classic_skin').geometry,original);assert.strictEqual(a.rig.blade.parent,a.rig.joints.weapon_r);
+});
+
+test('male player has a continuous cornea, finite head weights and matching brows on both outfits',async()=>{
+ const env=environment(),hero=avatar(env);
+ assert.equal(await hero.assets.ready,true);
+ const get=(role,id='classic')=>hero.assets.models.getObjectByName(id+'_'+role).geometry;
+ const source=env.EmberHeroModel.kit(THREE).part('skin');
+ const skin=get('skin'),vertexCount=skin.attributes.position.count;
+ assert.ok(vertexCount>source.attributes.position.count*3&&vertexCount<18000);
+ for(const role of ['skin','hair','eye_white','iris','pupil']){
+  const g=get(role);
+  assert.strictEqual(g,get(role,'flame'));
+  assert.equal(g.userData.faceProfile.revision,2);
+  for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite),role);
+  const {skinWeight:w,skinIndex:index,position:p}=g.attributes;
+  assert.ok(g.index.array.every(v=>v<p.count));
+  assert.ok(index.array.every(v=>v<env.EmberHeroModel.data.bones.length));
+  for(let i=0;i<w.count;i++)assert.ok(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)<1e-6);
+ }
+ const coord=(g,i)=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,i).toArray().join('/');
+ // Ignore vertex order and check that all boundary vertices are coincident.
+ const coordinates=g=>new Set(Array.from({length:g.attributes.position.count},(_,i)=>coord(g,i)));
+ const iris=coordinates(get('iris')),pupil=coordinates(get('pupil')),white=coordinates(get('eye_white'));
+ for(const surface of [pupil,white])assert.equal([...surface].filter(p=>iris.has(p)).length,128);
+ const brow=get('hair'),v=i=>new THREE.Vector3().fromBufferAttribute(brow.attributes.position,i);
+ for(const side of [-1,1]){
+  const area=new THREE.Vector3();
+  for(let i=0;i<brow.index.count;i+=3){
+   const [a,b,c]=[0,1,2].map(j=>v(brow.index.getX(i+j)));
+   if(side*a.x>0)area.add(b.sub(a).cross(c.sub(a)));
+  }
+  assert.ok(area.z>0,'both brow patches face the viewer');
+ }
+});
+
+test('male hairstyles keep one batch per style and release the original appearance when switching back',async()=>{
+ const env=environment(),a=avatar(env),b=avatar(env);
+ await Promise.all([a.assets.ready,b.assets.ready]);
+ const skin=actor=>actor.assets.models.getObjectByName('classic_skin');
+ const apply=(bodyType,hairStyle)=>{
+  const appearance={bodyType,hairStyle,hairColor:'chestnut',skinTone:'fair',eyeColor:'blue'};
+  a.look.apply('classic',appearance);a.assets.setLook('classic',appearance,'ranger');a.look.animate(1);
+ };
+ const maleSkin=skin(a).material,short=a.look.groups.short.children[0].geometry;
+ assert.strictEqual(short,b.look.groups.short.children[0].geometry);
+ assert.notStrictEqual(a.look.fittedMaterial,b.look.fittedMaterial);
+ const original=env.EmberHeroModel.kit(THREE).part('skin');
+ assert.notStrictEqual(skin(a).geometry,original);
+ for(const style of ['long','braid','short']){
+  apply('male',style);
+  const group=a.look.groups[style],mesh=group.children[0];
+  assert.ok(group.visible&&group.userData.fittedHair);assert.equal(group.children.length,1);
+  assert.equal(group.parent,a.rig.joints.head);assert.equal(group.rotation.x,0);
+  assert.equal(Object.values(a.look.groups).filter(g=>g.visible).length,1);
+  assert.equal(mesh.material.color.getHexString(),'69412d');
+  assert.equal(mesh.geometry.index.array.every(i=>i<mesh.geometry.attributes.position.count),true);
+  assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+  if(style!=='short')assert.ok(mesh.geometry.boundingBox.min.y<short.boundingBox.min.y-.14);
+  const fitted=mesh.geometry;
+  apply('female',style);
+  assert.notStrictEqual(mesh.geometry,fitted);assert.equal(group.userData.fittedHair,undefined);
+  assert.equal(skin(a).geometry.userData.faceProfile.revision,1);assert.equal(skin(a).material.map,null);
+  assert.equal(skin(b).geometry.userData.faceProfile.revision,2);
+  apply('male',style);assert.strictEqual(mesh.geometry,fitted);assert.strictEqual(skin(a).material,maleSkin);
+  assert.strictEqual(skin(a).geometry,skin(b).geometry);
+ }
+ assert.equal(b.look.groups.short.children[0].material.color.getHexString(),'b94d29');
 });

@@ -1,7 +1,6 @@
 # Emberwild — speelervaring · reviewbranch
 
-De gezichten hebben nu duidelijkere mannelijke en vrouwelijke vormen en zes eigen NPC-profielen. Kies bij **Personage maken** of via **Inventaris → Personage aanpassen** een **Mannelijk** of **Vrouwelijk** uiterlijk. Met **Gezicht bekijken** vergelijk je het portret met dezelfde haar- en kleurkeuzes. Kaak, kin, neus, wenkbrauwen en ogen verschillen in de echte geometrie. [Werking, voorbeelden en controles](docs/FACE_IDENTITIES.md).
-
+De mannelijke held heeft een nieuw 3D-gezicht met een bredere kin, gevormde neusbrug, nauw aansluitende oogleden, afzonderlijke wenkbrauwhaartjes en achterovergekamd haar. Kies in **Personage maken** of via **Inventaris → Personage aanpassen** voor **Mannelijk**, **Kort**, **Kastanjebruin**, **Licht** en **Blauw** om de voorbeeldlook te zien. Druk op **Gezicht bekijken** en gebruik de draaiknoppen voor het profiel. De andere kleuren, kapsels, vrouwelijke held en zes NPC-profielen blijven beschikbaar. [Bekijk de portretten uit de game](docs/FACE_IDENTITIES.md).
 
 De speler en menselijke NPC’s gebruiken nu een anatomische basis met volwassen verhoudingen, gedetailleerde gezichten en handen, geschilderd leer, geborduurde stof en metaal. Een passend jasje, gestikte riem, randbiezen en meebewegend borstpantser geven de kleding meer vorm. De CC0 MakeHuman-basis is op het bestaande animatieskelet gepast; de kledingmaterialen zijn speciaal voor Emberwild gegenereerd. Classes, wapens, uitrustingsbonussen en opgeslagen voortgang blijven behouden. [Personages, bronnen en controles](docs/CHARACTER_ART.md).
 

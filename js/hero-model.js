@@ -43,6 +43,14 @@ function kit(T){
   const role=source.material.name,flame=source.name.startsWith('flame_'),bones=source.skeleton.bones;
   const pieces=[];
   const town=['bram','mira','tovin'].includes(profile),get=name=>part(name,profile,sex);
+  if(root.EmberMalePortrait&&profile==='hero'&&sex==='male'&&facialParts.has(role)){
+   const head=data.bones.indexOf('head');
+   const result=root.EmberMalePortrait.kit(T).part(role,get('skin'),data.bindMatrices[head][13],head,data.bones.indexOf('neck'));
+   result.userData.anatomicalHero={version:1,role,sex,source:'CC0 MakeHuman hm08; Emberwild retarget and clothing'};
+   result.userData.characterArt={version:2,profile};
+   result.userData.faceProfile={id:profile,bodyType:sex,revision:2};
+   cache.set(cacheKey,result);return result;
+  }
   if(['skin','fabric','trousers','eye_white','iris','pupil','hair'].includes(role))pieces.push(get(role));
   if(role==='leather'){pieces.push(get('gloves'));if(!town){pieces.push(get('baldric'));if(!flame)pieces.push(get('jacket'));}}
   if(role==='metal'&&flame&&!town)pieces.push(get('jacket'));
@@ -68,6 +76,17 @@ function kit(T){
    };append(g,keep,true);
   }
   for(const p of pieces)append(p);
+  // Drop the neckline and raised cape points below the extended jaw.
+  if(root.EmberMalePortrait&&profile==='hero'&&sex==='male'&&['cape','fabric'].includes(role)){
+   const p=arrays.position;
+   for(let i=0;i<p.length;i+=3){
+    if(role==='cape'&&p[i+2]>.14&&p[i+1]>2.39)p[i+1]=2.39+(p[i+1]-2.39)*.33;
+    if(role==='fabric'&&p[i+1]>2.36){
+     const blend=Math.max(0,Math.min(1,(.30-Math.abs(p[i]))/.16));
+     p[i+1]-=(p[i+1]-2.36)*blend*.63;
+    }
+   }
+  }
   const result=new T.BufferGeometry();for(const n of names)result.setAttribute(n,n==='skinIndex'?new T.Uint16BufferAttribute(arrays[n],4):new T.Float32BufferAttribute(arrays[n],sizes[n]));result.setIndex(indices);result.computeBoundingBox();result.computeBoundingSphere();result.userData.anatomicalHero={version:1,role,sex,source:'CC0 MakeHuman hm08; Emberwild retarget and clothing'};result.userData.characterArt={version:2,profile};if(faces&&facialParts.has(role))result.userData.faceProfile={id:profile,bodyType:sex,revision:1};cache.set(cacheKey,result);return result;
  }
  function texture(role,bump=false){

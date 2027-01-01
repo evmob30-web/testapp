@@ -19,6 +19,12 @@ function attach(T,rig,flame,appearance){
  const variants=new Map(),bindings=[];let choice={id:'classic',look:{},classId:'guardian'},status='loading',failure=null;
  const fallback=[...(flame?.baseMeshes||[]),...(flame?.costumeMeshes||[])];
  const existing=new Map(Object.values(rig.joints).map(b=>[b.name,b]));
+ function bindMaterial(binding){
+  if(binding.mesh.geometry.userData.malePortrait){
+   binding.portraitMaterial??=root.EmberMalePortrait.kit(T).material(binding.originalMaterial);
+   binding.mesh.material=binding.portraitMaterial;
+  }else binding.mesh.material=binding.originalMaterial;
+ }
  function apply(){
   if(status!=='ready')return;
   // These lists were captured before armor, hair, the bow and other rewards exist.
@@ -29,9 +35,10 @@ function attach(T,rig,flame,appearance){
   for(const binding of bindings)if(binding.bodyType!==bodyType){
    const polish=root.EmberCharacterArt,legacy=polish?polish.kit(T).geometry(binding.source,binding.profile,bodyType):binding.source.geometry;
    binding.mesh.geometry=root.EmberHeroModel?.available?root.EmberHeroModel.kit(T).geometry(binding.source,legacy,binding.profile,bodyType):legacy;
-   binding.bodyType=bodyType;
+   bindMaterial(binding);binding.bodyType=bodyType;
   }
   rig.group.userData.bodyType=bodyType;
+  if(root.EmberHeroModel?.available&&!rig.group.userData.npc)root.EmberMalePortrait?.kit(T).hairstyle(appearance,look);
   for(const [id,variant] of variants){
    variant.visible=id===choice.id;
    variant.traverse(mesh=>{
@@ -76,7 +83,8 @@ function attach(T,rig,flame,appearance){
     if(anatomical)root.EmberHeroModel.kit(T).material(mesh.material);
     if(profile!=='hero'&&id==='classic'&&mesh.material.name==='metal')mesh.visible=false;
     mesh.name=source.name;mesh.castShadow=true;mesh.frustumCulled=false;
-    bindings.push({mesh,source,profile,bodyType});
+    const binding={mesh,source,profile,bodyType,originalMaterial:mesh.material};
+    bindMaterial(binding);bindings.push(binding);
     mesh.bind(skeleton,new T.Matrix4());variant.add(mesh);
    });
    if(!variant.children.length)throw new Error('Character has no skinned geometry: '+id);
