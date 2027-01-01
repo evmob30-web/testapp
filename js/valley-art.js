@@ -66,7 +66,21 @@ function ground(kit,terrain,trees,houses,well){
   p.fillStyle=i%3?'#293e2438':'#fffca042';
   p.fillRect(x,z,.12+rand()*.35,.06+rand()*.17);
  }
- track(0,-15,5,90);track(0,21,4,25,true);
+ // Smaller, broken trails branch out to the lodge, well and practice field.
+ function trail(ax,az,bx,bz,width){
+  for(let i=0;i<64;i++){
+   const k=i/63,x=ax+(bx-ax)*k,z=az+(bz-az)*k+Math.sin(k*6)*.23;
+   wash(x,z,width*(.72+rand()*.45),width,'#ae9060',.38);
+   if(i%3===0)paving(x+(rand()-.5)*width,z+(rand()-.5)*width,.56,.42);
+  }
+ }
+ trail(-1,15,-9,11,1.52);trail(3,19,11,9,1.32);trail(-2,22,-6,26,1.1);
+ track(0,-19,5,82);track(0,21,4,25,true);
+ for(let i=0;i<42;i++){
+  const t=i/42,x=.75*Math.sin(t*5),z=21+t*12;
+  wash(x,z,3.8-t*1.6,2.1,'#b49964',.57*(1-t));
+  if(i%2===0)paving(x+rand()*2-1,z,.7,.51);
+ }
  wash(0,19,7,9,'#b99561',.85);
  for(let row=0;row<151;row++){
   const z=29.4-row*.59,plaza=z>13&&z<25,ruins=z< -48;
@@ -77,6 +91,18 @@ function ground(kit,terrain,trees,houses,well){
    paving(x,z,.66+rand()*.1,.46+rand()*.075);
   }
  }
+ // A radial apron of individually worn cobbles binds the crossroads together.
+ wash(0,21,7,6,'#93734a',.91);
+ for(let ring=1;ring<=7;ring++){
+  const radius=ring*.62,n=Math.round(tau*radius/.78);
+  for(let j=0;j<n;j++){
+   const a=tau*(j+(ring%2)*.5)/n;
+   if(ring===7&&rand()<.22)continue;
+   p.save();p.translate(Math.cos(a)*radius,21+Math.sin(a)*radius);p.rotate(a+Math.PI/2);
+   paving(0,0,.68+rand()*.075,.53+rand()*.04);p.restore();
+  }
+ }
+ paving(0,21,.58,.58);
  for(const t of trees){
   wash(t.x,t.z,t.scale*1.75,t.scale*1.45,'#1c2016',.79);
   for(let i=0;i<24;i++){
@@ -99,9 +125,8 @@ function ground(kit,terrain,trees,houses,well){
   mat.bumpMap=detail;mat.bumpScale=.046;mat.needsUpdate=true;
   p.save();p.globalAlpha=.35;
   p.beginPath();p.rect(-85,-115,170,190);
-  for(const [x,z] of [[-2.4,-60],[2.4,-60],[2.4,19],[12.5,19],[12.5,23],[2.4,23],[2.4,30],[-2.4,30],[-2.4,23],[-12.5,23],[-12.5,19],[-2.4,19]]){
-   if(x===-2.4&&z===-60)p.moveTo(x,z);else p.lineTo(x,z);
-  }
+  p.moveTo(-2.4,-60);
+  for(const [x,z] of [[2.4,-60],[2.4,17.4],[4,19],[12.5,19],[12.5,23],[4,23],[1.75,25.25],[0,30],[-1.75,25.25],[-4,23],[-12.5,23],[-12.5,19],[-4,19],[-2.4,17.4]])p.lineTo(x,z);
   p.closePath();p.clip('evenodd');
   for(let z=-80;z<48;z+=8)for(let x=-56;x<56;x+=8){
    p.save();p.translate(x+4,z+4);
@@ -141,6 +166,44 @@ function forest(kit){
  function foliage(pine){
   const m=new T.MeshStandardMaterial({map:crownMap(pine),vertexColors:true,side:T.DoubleSide,roughness:1,alphaTest:.37});
   m.name=pine?'Sparrentakken':'Bladertakken';return m;
+ }
+ function thicket(){
+  const f=form();
+  for(let i=0;i<4;i++){
+   const a=i*2.4,x=Math.cos(a),z=Math.sin(a);
+   const p=(s,d,y)=>[x*d-z*s,y,z*d+x*s];
+   f.quad(p(-.39,.18,-.21),p(.39,.18,-.21),p(.44,.03,.69),p(-.44,.03,.69),'#e2eda0',.30,1.63);
+  }
+  return f.geometry();
+ }
+ // Distant firs share a silhouette. Three intersecting sheets stay fixed in
+ // world space. There are no camera-facing sprites or per-frame rotations.
+ function fir(){
+  const f=form(),c=canvas(256),p=c.getContext('2d'),roll=sequence(803);
+  p.fillStyle='#504c3a';p.fillRect(123,36,10,220);
+  for(let i=0;i<50;i++){
+   const y=220-i*4.32,w=(y*.46+12)*(.64+roll()*.5);
+   for(const side of [-1,1]){
+    p.fillStyle=['#a2ad8a','#c8d4a9','#839879','#96a882'][i%4];
+    p.beginPath();p.moveTo(128,y-16);
+    const tip=w*(.82+roll()*.32);
+    for(let j=0;j<=10;j++){
+     const t=j/10;
+     p.lineTo(128+side*tip*t,y-9+t*(5+tip*.12)-t*t*7);
+    }
+    for(let j=10;j>=0;j--){
+     const t=j/10;
+     p.lineTo(128+side*tip*t,y+(1-t)*8+(j%2?7:-3)+roll()*7);
+    }
+    p.fill();
+   }
+  }
+  for(let i=0;i<3;i++){
+   const x=.5*Math.cos(i*Math.PI/3),z=.5*Math.sin(i*Math.PI/3);
+   f.quad([-x,0,-z],[x,0,z],[x,1,z],[-x,1,-z],'#fbffdb',.45,1.34);
+  }
+  const material=new T.MeshStandardMaterial({map:texture(c),side:T.DoubleSide,vertexColors:true,alphaTest:.42,roughness:1});
+  return {geometry:f.geometry(),material};
  }
  function crown(count=12){
   const f=form();
@@ -203,7 +266,7 @@ function forest(kit){
   }
   return f.geometry();
  }
- return {trunk:trunk(),spray:crown(),needles:pine(),grass:grass(),fern:fern(),ridge:ridge(),leafMat:foliage(false),pineMat:foliage(true),low:{trunk:trunk(true),spray:crown(6),ridge:ridge(2)}};
+ return {fir:fir(),brush:thicket(),trunk:trunk(),spray:crown(),needles:pine(),grass:grass(),fern:fern(),ridge:ridge(),leafMat:foliage(false),pineMat:foliage(true),low:{trunk:trunk(true),spray:crown(6),ridge:ridge(2)}};
 }
 root.EmberValleyArt={ground,forest};
 })(globalThis);

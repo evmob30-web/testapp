@@ -30,7 +30,7 @@ function create(world){
  function rune(name,p,material=runeBlue){const group=new T.Group();group.name=name;group.position.set(p.x,.055,p.z);const ring=new T.Mesh(runeGeometry,material);ring.rotation.x=-Math.PI/2;group.add(ring);for(let i=0;i<6;i++){const gem=new T.Mesh(new T.OctahedronGeometry(.07),material);gem.position.set(Math.sin(i*Math.PI/3)*1.42,.08,Math.cos(i*Math.PI/3)*1.42);group.add(gem);}world.scene.add(group);return group;}
  const firing=rune('MageFiringRune',spots.firing),ward=rune('MageWardRune',spots.ward),blinkStart=rune('MageBlinkStart',spots.blinkStart,runeGold),blinkEnd=rune('MageBlinkEnd',spots.blinkEnd);
  const target=new T.Group();target.name='MageTrainingCrystal';target.position.set(spots.target.x,0,spots.target.z);
- const base=new T.Mesh(new T.CylinderGeometry(.6,.8,.4,8),stone);base.position.y=.2;target.add(base);
+ const base=new T.Mesh(new T.CylinderGeometry(.6,.8,.4,8),stone);base.position.y=.2;target.add(base);world.environment.relics.focus(target);
  const cage=new T.Mesh(new T.TorusGeometry(.65,.035,5,32),gold);cage.position.y=1.6;target.add(cage);
  const crystal=new T.Mesh(new T.OctahedronGeometry(.45),glow);crystal.position.y=1.6;crystal.scale.y=1.5;target.add(crystal);world.scene.add(target);
  let pulse=0,lastQuest=null;

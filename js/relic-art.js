@@ -29,7 +29,7 @@ function create(kit){
   }
  }
  function ruin(){
-  const stone=group.use('stone'),metal=group.use('bronze'),green=group.use('ivy');
+  const stone=group.use('stone'),cliff=group.use('cliff'),metal=group.use('bronze'),green=group.use('ivy');
   for(const s of [-1,1]){
    const x=s*6;
    for(const y of [.6,1.15,5.25,5.73,6.27]){
@@ -64,9 +64,42 @@ function create(kit){
   // Jagged outcrops sit north of the playable border (z = -60).
   for(let i=0;i<27;i++){
    const x=i*2.52-32.76,z=-68-rand()*5,w=2.1+rand()*2.8,h=3+rand()*7+Math.abs(x)*.16;
-   stone.sweep([[x,-1,z,w,.36],[x-.4,h*.3,z,w*.94,.59],[x+.67,h*.84,z,w*.62,.84],[x+.81,h,z,w*.32]],'#798e8b',7,{rough:.22,phase:i,repeat:3});
-   green.sweep([[x+.64,h*.85,z,w*.61,.48],[x+.81,h+.15,z,w*.36,1.24]],'#577343',7,{rough:.23,phase:i});
+   cliff.sweep([[x,-1,z,w,.36],[x-.4,h*.3,z,w*.94,.59],[x+.67,h*.84,z,w*.62,.84],[x+.81,h,z,w*.32]],'#aebcb1',7,{rough:.22,phase:i,repeat:2});
+   cliff.sweep([[x+.64,h*.85,z,w*.61,.48],[x+.81,h+.15,z,w*.36,1.24]],'#91a264',7,{rough:.23,phase:i});
   }
+ }
+ function targetStand(parent){
+  const a=assembly(),w=a.use('wood'),m=a.use('bronze');
+  // Oaken tripod and brass rim. The changing bullseye remains a separate
+  // gameplay mesh so hitting a target can still change its colour.
+  for(const s of [-1,1]){
+   w.sweep([[s*.65,-.085,.14,.093,.51],[s*.28,1.52,-.22,.079]],'#dfb779',7);
+   m.column(s*.59,.12,.086,.099,.085,iron,7);
+   w.sweep([[s*.48,.6,.018,.052],[0,1.15,-.115,.049]],'#e3d1a3',6);
+  }
+  w.sweep([[0,-.076,-.93,.079,.52],[0,1.9,-.17,.078]],'#c79970',7);
+  w.arc(0,1.7,0,.81,.81,.11,'#e7c491',0,tau,28,7);
+  m.arc(0,1.7,.139,.686,.686,.038,gold,0,tau,26);
+  m.arc(0,1.7,.144,.184,.184,.036,iron,0,tau,20);
+  for(let i=0;i<8;i++){
+   const t=tau*(i+.5)/8;
+   m.sweep([[.83*Math.cos(t),1.7+.83*Math.sin(t),.082,.054],[.83*Math.cos(t),1.7+.83*Math.sin(t),.123,.042]],gold,5);
+  }
+  a.finish(parent,'Schietschijf');
+ }
+ function focus(parent,arena=false){
+  const a=assembly(),m=a.use('bronze'),l=a.use('light');
+  for(let j=0;j<(arena?8:1);j++){
+   const t=j*tau/8,x=arena?Math.sin(t)*5.7:0,z=arena?Math.cos(t)*5.7:0,q=arena?.48:1;
+   m.column(x,.084,z,.756*q,.069,gold,10);
+   m.column(x,arena?.28:.34,z,.687*q,.092,verdigris,10);
+   for(let i=0;i<5;i++){
+    const u=i*tau/5+t,dx=Math.sin(u)*q,dz=Math.cos(u)*q;
+    m.sweep([[x+dx*.49,.27,z+dz*.49,.102*q],[x+dx*.70,.39+.28*q,z+dz*.70,.091*q],[x+dx*.59,.42+.61*q,z+dz*.59,.028*q]],gold,6);
+    finial(l,x+dx*.61,.44+.61*q,z+dz*.61,.059*q,.21*q,arena?'#d190ff':'#8de6ff');
+   }
+  }
+  a.finish(parent,arena?'Proefstenen':'Kristalkroon',false);
  }
  function chest(parent){
   const a=assembly(),wood=a.use('wood'),m=a.use('bronze'),l=a.use('light');
@@ -117,7 +150,7 @@ function create(kit){
   }
   return a.finish(parent,'Haardvuur',false);
  }
- return {ruin,seal,finial,herb,shrine,chest,fire,finish:parent=>group.finish(parent,'Noorderpoort')};
+ return {ruin,seal,finial,herb,shrine,targetStand,focus,chest,fire,finish:parent=>group.finish(parent,'Noorderpoort')};
 }
 root.EmberRelicArt={create};
 })(globalThis);

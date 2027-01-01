@@ -12,7 +12,7 @@ function create(T,scene,colliders,cameraMeshes){
   cylinder:new T.CylinderGeometry(.42,.5,1,8),
   cone:new T.ConeGeometry(.5,1,8),
   leaf:new T.IcosahedronGeometry(.5,0),crownProxy:new T.IcosahedronGeometry(.5,1),
-  trunk:woods.trunk,spray:woods.spray,needles:woods.needles,fern:woods.fern,ridge:woods.ridge,
+  trunk:woods.trunk,spray:woods.spray,fir:woods.fir.geometry,brush:woods.brush,needles:woods.needles,fern:woods.fern,ridge:woods.ridge,
   shrub:new T.IcosahedronGeometry(.5,0),
   rock:new T.IcosahedronGeometry(.5,0),
   hoop:new T.TorusGeometry(.44,.035,4,12),
@@ -25,7 +25,7 @@ function create(T,scene,colliders,cameraMeshes){
  arc.moveTo(Math.cos(gap)*.86,Math.sin(gap)*.86);arc.lineTo(Math.cos(gap)*1.12,Math.sin(gap)*1.12);arc.lineTo(Math.cos(step-gap)*1.12,Math.sin(step-gap)*1.12);arc.lineTo(Math.cos(step-gap)*.86,Math.sin(step-gap)*.86);arc.closePath();
  geometries.arch=new T.ExtrudeGeometry(arc,{depth:1.8,steps:1,bevelEnabled:false});geometries.arch.translate(0,0,-.9);
  let seed=8129;const random=()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646;};
- const materials={spray:woods.leafMat,needles:woods.pineMat};
+ const materials={spray:woods.leafMat,needles:woods.pineMat,fir:woods.fir.material};
  function material(surface){
   if(materials[surface])return materials[surface];
   const atlas=['wood','stone','roof','bark'].includes(surface);
@@ -153,7 +153,6 @@ function create(T,scene,colliders,cameraMeshes){
   for(const xx of [-.87,.87])part('box','wood','#785437',xx,1.6,0,.18,3.2,.18,0,0,0,p);
   part('cylinder','wood','#9c744b',0,2.13,0,.18,1.9,.18,0,0,Math.PI/2,p);part('cylinder','plain','#d3c09a',0,1.6,0,.045,1.15,.045,0,0,0,p);
   part('cylinder','wood','#94744d',0,.95,0,.35,.4,.35,0,0,0,p);
-  for(const sign of [-1,1])part('box','roof','#6a8583',sign*.61,3.13,0,1.5,.15,1.9,0,0,-sign*.42,p);
   part('box','wood','#745034',0,3.45,0,.16,.16,2,0,0,0,p);
   cameraProxy('box',x,1.7,z,2.2,3.6,2);
  }
@@ -200,6 +199,24 @@ function create(T,scene,colliders,cameraMeshes){
  function groundcover(clearings){
   const clear=(x,z)=>Math.abs(x)<3||z>18.5&&z<23.5&&Math.abs(x)<13.2||clearings.some(p=>Math.hypot(x-p.x,z-p.z)<(p.clearance||2.8))||colliders.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.6);
   const greens=['#597644','#6f8950','#869757','#668354'];
+  // Low patches are passable. They avoid the visibility clearings used by
+  // quest props and the approaches to the village, training and the arch.
+  const roll=kit.sequence(974);
+  function patch(x,z,w,h,i){
+   part('brush','spray',i%7===1?'#bd7934':greens[i%4],x,ground+.12,z,w,h,w*.92,0,roll()*6.28,0,null,true);
+  }
+  for(let i=0;i<240;i++){
+   const x=(i%2?-1:1)*(4.3+roll()*37),z=roll()*94-62;
+   if(clear(x,z))continue;
+   for(let j=0;j<3;j++){
+    const u=x+roll()*2-1,v=z+roll()*1.5-.75;
+    if(!clear(u,v))patch(u,v,1.2+roll()*1.8,.51+roll()*.65,i+j);
+   }
+  }
+  for(const h of stats.houses)for(const d of [-1,1])for(let i=0;i<8;i++){
+   const x=h.x+(i-3.5)*.88,z=h.z+d*3.22;
+   if(!clearings.some(p=>Math.hypot(p.x-x,p.z-z)<2))patch(x,z,1.52,.98,i);
+  }
   for(let i=0;i<1100;i++){
    let x=(random()-.5)*87,z=random()*102-65;
    if(i<400){x=(i%2?1:-1)*(3.1+random()*2.2);z=random()*74-58;}
@@ -223,10 +240,11 @@ function create(T,scene,colliders,cameraMeshes){
   for(let i=0;i<9;i++)part('ridge','ridge',i%2?'#587889':'#879ea2',-86+i*21,8,-112,40,30+random()*18,35,0,random()*2,.08);
   // A second, dense treeline outside the playable boundary closes the skyline.
   const roll=kit.sequence(841);
-  for(let i=0;i<136;i++){
-   const a=i*kit.tau/136,x=Math.cos(a)*(61+roll()*13),z=-16+Math.sin(a)*(67+roll()*15);
-   const h=7+roll()*15;
-   for(let j=0;j<2;j++)part('cone','plain',j?'#436b62':'#254a48',x,h*(.22+.35*j),z,8-j*2,h*.85,8-j*2,0,a,0);
+  for(let i=0;i<214;i++){
+   const a=i*kit.tau/214,dx=Math.cos(a),dz=Math.sin(a);
+   const radius=Math.min(43/Math.abs(dx),58/Math.abs(dz))+roll()*21;
+   const h=8+roll()*13,w=4+roll()*5;
+   part('fir','fir',i%3?'#3f7164':'#477478',dx*radius,ground,-15+dz*radius,w,h,w,0,a,0);
   }
   // A smooth, unlit sky introduces depth without postprocessing or per-frame work.
   const geo=new T.SphereGeometry(160,24,12),positions=geo.attributes.position,colors=[];
@@ -258,7 +276,7 @@ function create(T,scene,colliders,cameraMeshes){
    m.userData.fullCount=m.count;
    const low=woods.low[key.split('/')[0]];
    if(low)variants.push({mesh:m,full:b.geometry,low});
-   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.receiveShadow=true;m.castShadow=!b.detail&&!['spray','needles','ridge'].includes(key.split('/')[0]);
+   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.receiveShadow=true;m.castShadow=!b.detail&&!['spray','needles','ridge','fir'].includes(key.split('/')[0]);
    // Solid treetops cast shadows; individual leaf cutouts do not need a second pass.
    m.computeBoundingSphere();root.add(m);if(b.detail)detailMeshes.push(m);
    stats.batches++;stats.instances+=m.count;stats.triangles+=(b.geometry.index?b.geometry.index.count:b.geometry.attributes.position.count)/3*m.count;

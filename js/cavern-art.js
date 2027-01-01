@@ -4,13 +4,13 @@
 'use strict';
 function create(environment,group){
  const {kit,relics}=environment,{T,tau,sequence,assembly}=kit,rand=sequence(804);
- const shell=assembly(),basalt=shell.use('basalt'),roots=shell.use('bark'),light=shell.use('light'),
+ const shell=assembly(),basalt=shell.use('cliff'),roots=shell.use('bark'),light=shell.use('light'),
   metal=shell.use('bronze'),slate=shell.use('stone'),lichen=shell.use('moss');
  const iron='#305458',gold='#e2bc66',bark='#af9483';
  function chamber(z){
-  return z>=-8?{rock:'#527071',cap:'#79e2ce',glow:'#a7ffdd',stone:'#b5dbcd'}:
-   z>=-40?{rock:'#57596e',cap:'#c48ef0',glow:'#edccff',stone:'#c8c0df'}:
-    {rock:'#3f5554',cap:'#e69c65',glow:'#ffda91',stone:'#c6be97'};
+  return z>=-8?{rock:'#739194',cap:'#79e2ce',glow:'#a7ffdd',stone:'#b5dbcd'}:
+   z>=-40?{rock:'#878299',cap:'#c48ef0',glow:'#edccff',stone:'#c8c0df'}:
+    {rock:'#69827c',cap:'#e69c65',glow:'#ffda91',stone:'#c6be97'};
  }
  function floor(rooms){
   // Each room has a single floor beneath the inset joints.
@@ -28,7 +28,8 @@ function create(environment,group){
     // Chamfered flagstones stay just below the feet, separated by open joints.
     const inset=.06+rand()*.16,b=.986,
      outline=[[-b+inset,b],[b-inset,b],[b,b-inset],[b,-b+inset],[b-inset,-b],[-b+inset,-b],[-b,-b+inset],[-b,b-inset]];
-    const shade=.77+rand()*.43;
+    const edge=Math.min(x-r.x,r.x+r.w-x,z-r.z,r.z+r.d-z);
+    const shade=(.85+rand()*.50)*(edge<2?.58:1);
     for(let i=0;i<8;i++){
      const [a,c]=outline[i],[d,e]=outline[(i+1)%8];
      const pt=(u,v,k,y)=>[x+u*k,y,z+v*k];
@@ -40,20 +41,28 @@ function create(environment,group){
     slabs.quad(p(7),p(4),p(5),p(6),hue,shade,shade*.92);
    }
   }
-  const top=new T.Mesh(slabs.geometry(),kit.material('basalt'));
+  // A continuous mineral pattern spans multiple stones. The bevel and the
+  // cast shadow meet the same crack on either side of a joint.
+  const g=slabs.geometry(),{position,uv}=g.attributes;
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),z=position.getZ(i);
+   uv.setXY(i,x/6.3+z/19,z/6.3-x/19);
+  }
+  const top=new T.Mesh(g,kit.material('slab'));
   top.receiveShadow=true;top.name='Gebroken vloerstenen';group.add(top);
  }
  function wall(x,z,w,d){
   const side=w<d,dx=side?0:1,dz=side?1:0,length=Math.max(w,d),n=Math.ceil(length/1.53),step=length/n;
-  const {rock,stone,glow}=chamber(z);
-  slate.box(x,1.79,z,w,3.8,d,stone);
+  const {stone,glow}=chamber(z);
+  // The continuous backing fills only the gaps between rock faces.
+  slate.box(x,1.79,z,w,3.8,d,'#41505b');
   for(let i=0;i<n;i++){
-   const k=(i+.5)*step-length/2,u=x+dx*k,v=z+dz*k,h=(side?3.9:3.55)+rand()*.65;
+   const k=(i+.5)*step-length/2,u=x+dx*k,v=z+dz*k,h=(z===18?3.48:3.76)+rand()*(z===18?.44:1.04);
    // Narrow side axis: the column feet never project past the room padding.
-   const r=.49,depth=step*.68/r;
+   const r=.494,depth=step*.82/r;
    if(!side)basalt.setFrame(new T.Matrix4().makeRotationY(Math.PI/2).setPosition(u,0,v));
    else basalt.setFrame(new T.Matrix4().makeTranslation(u,0,v));
-   basalt.sweep([[0,-.08,0,r,.38],[0,.38,0,r*.98,.62],[0,1.45,.04,r*.84,.98],[0,h-.43,0,r,.68],[0,h,0,r*.77,1.18]],rock,8,{depth,rough:.077,phase:i*.38});
+   basalt.sweep([[0,-.08,0,r,.38],[0,.38,0,r*.98,.62],[0,1.45,.04,r*.84,.98],[0,h-.48,.16,r,.68],[0,h,-.09,r*.77,1.18]],stone,8,{depth,rough:.072,phase:i*.38});
    basalt.setFrame(null);
    if(i%3===0){
     const t=.24+rand()*.20;
@@ -65,7 +74,7 @@ function create(environment,group){
    roots.sweep([[u+inward*.23,2.27,v,.16,.68],[u+inward*.36,2.95,v-.51,.12],[u+inward*.68,3.43,v-1.11,.062],[u+inward*.94,3.77,v-1.27,.018]],'#d5bc8e',5);
    for(let j=0;j<3;j++){
     const a=u+inward*(.6+j*.25),y=3.10+j*.22,b=v+.22+j*.13;
-    basalt.sweep([[a,y-.32-rand()*.19,b,.017,1.09],[a,y-.21,b,.103],[a,y+.25,b,.145,.52]],rock,5);
+    basalt.sweep([[a,y-.32-rand()*.19,b,.017,1.09],[a,y-.21,b,.103],[a,y+.25,b,.145,.52]],stone,5);
     light.column(a,y-.27,b,.038,.072,glow,5);
    }
   }
@@ -114,6 +123,17 @@ function create(environment,group){
    const a=tau*i/14;
    relics.finial(metal,100+1.6*Math.cos(a),.018,12+1.6*Math.sin(a),.107,.22,iron);
   }
+  // Buttresses rise from the corridor edges and meet over the passage.
+  for(const z of [-8,-30,-40]){
+   const {stone,glow}=chamber(z);
+   for(const side of [-1,1]){
+    const x=100+side*2.85;
+    basalt.sweep([[x,-.06,z,.38,.42],[x,1.2,z,.33,.79],[x,2.7,z,.36],[x-side*.43,3.82,z,.36],[x-side*1.1,4.4,z,.26],[100,4.85,z,.18]],stone,7,{rough:.18,repeat:2});
+    roots.sweep([[x,.25,z+.15,.125],[x+side*.14,1.21,z+.28,.08],[x-side*.22,2.28,z+.21,.13],[x,3.09,z+.34,.09],[x-side,4.21,z+.27,.05]],bark,5);
+    for(let i=0;i<3;i++)relics.finial(light,x-side*.21,1.06+i*.36,z+.32,.049,.18,glow);
+   }
+   relics.seal(metal,100,4.35,z+.31,.39,gold);
+  }
   return shell.finish(group,'Wortelgrotten',false);
  }
  function gate(parent){
@@ -130,17 +150,38 @@ function create(environment,group){
   }
   a.finish(parent,'Wortelslot',false);
  }
- function frame(parent,x,z,inside){
-  const a=assembly(),m=a.use('bronze'),r=a.use('bark'),l=a.use('light'),s=inside?-1:1;
-  for(const dir of [-1,1]){
-   r.sweep([[x+dir*1.85,-.06,z,.27,.39],[x+dir*2.08,1.26,z,.24],[x+dir*1.94,2.97,z,.16],[x+dir*1.58,3.67,z,.11],[x+dir*.7,4.14,z,.03]],bark,8);
-   for(let j=0;j<4;j++)relics.finial(l,x+dir*1.72,.38+j*.78,z+.35*s,.094,.36,'#98f8ed');
+ function frame(parent,inside){
+  const a=assembly(),m=a.use('bronze'),r=a.use('bark'),l=a.use('light'),s=inside?-1:1,arch=a.use('stone');
+  const outline=new T.Shape();
+  outline.moveTo(-1.6,-.05);outline.lineTo(1.6,-.05);outline.lineTo(1.6,1.9);
+  outline.absarc(0,1.9,1.6,0,Math.PI,false);outline.closePath();
+  const g=new T.ShapeGeometry(outline,24),{position,uv}=g.attributes,colors=[];
+  for(let i=0;i<position.count;i++){
+   uv.setXY(i,.5+position.getX(i)/3.3,(position.getY(i)+.08)/3.65);
+   colors.push(1,1,1);
   }
-  m.arc(x,3.04,z+.39*s,1.81,1.12,.115,gold,0,Math.PI,21);
-  for(let j=0;j<3;j++)m.arc(x,.04,z+s*(.16+.052*j),1.41-.19*j,3.43-j*.34,.043,j===1?gold:iron,0,Math.PI,22);
-  relics.seal(l,x,1.69,z+.38*s,.48,'#98eadf');
-  const frame=a.finish(parent,inside?'Terugpoort':'Worteldoorgang',false);
-  frame.position.y=-parent.position.y;
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const swirl=new T.Mesh(g,kit.material('portal'));swirl.name='Poortwerveling';
+  parent.add(swirl);
+  for(const dir of [-1,1]){
+   const x=dir*1.8;
+   arch.sweep([[x,-.08,0,.32,.6],[x,.38,0,.33],[x,.5,0,.212],[x,1.74,0,.22],[x,1.96,0,.31]],'#dcdbc9',8,{repeat:2});
+   r.sweep([[dir*1.85,-.06,.08*s,.19,.39],[dir*2.12,1.26,.11*s,.14],[dir*1.94,2.47,.15*s,.114],[dir*1.58,3.16,.22*s,.087],[dir*.7,3.79,.16*s,.03]],bark,8);
+   for(let j=0;j<3;j++)relics.finial(l,x,.48+j*.39,.23*s,.065,.28,'#98f8ed');
+   for(const h of [.31,1.7])m.column(x,h,0,.28,.12,gold,8);
+  }
+  for(let j=0;j<13;j++){
+   const point=(u,r,y)=>[Math.cos(u)*r,1.9+Math.sin(u)*r,y];
+   const start=j*Math.PI/13+.004,end=(j+1)*Math.PI/13-.004;
+   const h=j===6?2.16:2.021,hex=j%2?'#e7d8b6':'#b8c5b7';
+   for(const d of [-.21,.21])arch.quad(point(start,1.59,d),point(end,1.59,d),point(end,h,d),point(start,h,d),hex,.62,1.09);
+   for(const radius of [h,1.59])arch.quad(point(start,radius,-.21),point(end,radius,-.21),point(end,radius,.21),point(start,radius,.21),hex);
+   const [x,y]=point((start+end)/2,1.81,0);relics.finial(l,x,y-.086,.232*s,.055,.16,'#a1f2eb');
+  }
+  for(const radius of [1.57,2.023])m.arc(0,1.9,.215*s,radius,radius,.043,gold,0,Math.PI,28);
+  relics.seal(m,0,3.91,.236*s,.26,gold);
+  a.finish(parent,inside?'Terugpoort':'Worteldoorgang',false);
+  return swirl;
  }
  function guard(parent){
   const a=assembly(),r=a.use('bark'),m=a.use('bronze'),l=a.use('light');

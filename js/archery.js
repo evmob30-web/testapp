@@ -52,7 +52,7 @@ function attach(T,rig){
 }
 function create(world){
  const T=THREE,view=attach(T,world.player),targetsRoot=new T.Group();world.scene.add(targetsRoot);
- const targets=RPG.bowTargets.map(data=>{const group=new T.Group();group.position.set(data.x,0,data.z);targetsRoot.add(group);const stand=new T.Mesh(new T.BoxGeometry(.16,1.6,.16),view.wood);stand.position.y=.8;group.add(stand);const disk=new T.Mesh(new T.CylinderGeometry(.8,.8,.25,16),new T.MeshStandardMaterial({color:'#c1ac75',roughness:1}));disk.rotation.x=Math.PI/2;disk.position.y=1.7;group.add(disk);const bull=new T.Mesh(new T.TorusGeometry(.4,.1,5,20),new T.MeshStandardMaterial({color:'#b86f57'}));bull.position.set(0,1.7,.15);group.add(bull);return {...data,mesh:group,bull};});
+ const targets=RPG.bowTargets.map(data=>{const group=new T.Group();group.position.set(data.x,0,data.z);targetsRoot.add(group);world.environment.relics.targetStand(group);const disk=new T.Mesh(new T.CylinderGeometry(.8,.8,.25,16),new T.MeshStandardMaterial({color:'#c1ac75',roughness:1}));disk.rotation.x=Math.PI/2;disk.position.y=1.7;group.add(disk);const bull=new T.Mesh(new T.TorusGeometry(.4,.1,5,20),new T.MeshStandardMaterial({color:'#b86f57'}));bull.position.set(0,1.7,.15);group.add(bull);return {...data,mesh:group,bull};});
  function sync(state){targetsRoot.visible=state.area==='valley'&&RPG.questVisibility(state).bow;for(const t of targets)t.mesh.visible=targetsRoot.visible;view.bow.visible=state.weapon==='bow';view.setBow(RPG.bowId(state));for(const t of targets)t.bull.material.color.set(state.bowPractice.includes(t.id)?'#9ad2b0':'#b86f57');}
  function arrow(...args){const mesh=view.arrow(...args);world.scene.add(mesh);return mesh;}
  return {...view,targets,targetsRoot,sync,arrow};

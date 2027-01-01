@@ -12,7 +12,7 @@ function instances(root,fn){root.traverse(m=>{if(!m.isInstancedMesh||m.name==='C
 test('procedural scenery is deterministic, finite and bounded to a small set of instanced draws',()=>{
  const a=make(),b=make(),signature=root=>{const values=[];instances(root,(m,matrix)=>values.push(m.name,...matrix.elements));return values;};
  assert.deepEqual(signature(a.art.root),signature(b.art.root));assert.equal(a.art.stats.houses.length,3);assert.equal(a.art.stats.trees,32);
- assert.ok(a.art.stats.batches<=37);assert.ok(a.art.stats.instances>1000&&a.art.stats.instances<5000);
+ assert.ok(a.art.stats.batches<=37);assert.ok(a.art.stats.instances>1000&&a.art.stats.instances<5600);
  assert.ok(a.art.stats.triangles<112000);
  let batches=0,triangles=0;
  a.art.root.traverse(m=>{
@@ -21,7 +21,7 @@ test('procedural scenery is deterministic, finite and bounded to a small set of 
  });
  assert.equal(a.art.stats.triangles,triangles);assert.equal(a.art.stats.batches,batches);
  instances(a.art.root,(m,matrix)=>{assert.ok(matrix.elements.every(Number.isFinite));assert.ok(matrix.determinant()>0);assert.ok(Array.from(m.geometry.attributes.position.array).every(Number.isFinite));assert.equal(m.material.depthWrite,true);assert.equal(m.material.polygonOffset,false);});
- const materials=new Set();a.art.root.traverse(m=>{if(m.isInstancedMesh&&m.material.map)materials.add(m.material);});assert.equal(materials.size,2,'two leaf cutouts are shared even when the external image decoder is unavailable');
+ const materials=new Set();a.art.root.traverse(m=>{if(m.isInstancedMesh&&m.material.map)materials.add(m.material);});assert.equal(materials.size,3,'three leaf cutouts are shared even when the external image decoder is unavailable');
 });
 test('solid village details at character height fit inside their real collision footprints',()=>{
  const {art,colliders}=make(false);assert.equal(colliders.length,8);
@@ -108,14 +108,31 @@ test('carved structures and cave use finite indexed meshes, visible only in thei
  dungeon.setArea('roots');dungeon.sync({area:'roots',kills:[],gateOpen:false,caveKey:false});
  assert.ok(!art.root.visible&&dungeon.group.visible&&dungeon.key.visible&&dungeon.gate.visible);
  assert.ok(!dungeon.entrance.visible&&!dungeon.amulet.visible);
+ scene.updateMatrixWorld(true);
+ const camera=new T.Raycaster(new T.Vector3(100,1.8,14),new T.Vector3(0,Math.sin(.6),Math.cos(.6)));
+ const hit=camera.intersectObjects(cameraMeshes,false)[0];
+ assert.equal(hit.object.name,'GrotCameraCollider');
+ assert.ok(hit.distance>4&&hit.distance<5,'the default camera must stay in front of the exit arch');
+ assert.equal(dungeon.exit.getObjectByName('Poortwerveling').geometry.type,'ShapeGeometry');
  dungeon.sync({area:'roots',kills:['rootboss'],gateOpen:true,caveKey:true});
  assert.ok(!dungeon.gate.visible&&!dungeon.key.visible&&dungeon.amulet.visible);
  dungeon.setArea('valley');assert.ok(art.root.visible&&!dungeon.group.visible);
 });
-test('the game loads the local material atlas and every modelling module before the world',()=>{
+test('quest decorations stay children of the interactable and follow its visibility',()=>{
+ const {art}=make(false);
+ for(const [build,name] of [[p=>art.relics.targetStand(p),'Schietschijf'],[p=>art.relics.focus(p),'Kristalkroon'],[p=>art.relics.focus(p,true),'Proefstenen'],[p=>art.relics.chest(p),'Boskist'],[p=>art.relics.herb(p),'Zonnekruid']]){
+  const item=new T.Group();build(item);
+  assert.ok(verifySurface(item.getObjectByName(name))>50);
+  item.visible=false;
+  let visible=0;item.traverseVisible(()=>visible++);assert.equal(visible,0);
+ }
+});
+test('the game loads both local material atlases and every modelling module before the world',()=>{
  const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
- const order=['landscape-material-data',...files,'world'].map(n=>html.indexOf('src="js/'+n+'.js'));
+ const order=['landscape-material-data','cavern-material-data',...files,'world'].map(n=>html.indexOf('src="js/'+n+'.js'));
  assert.ok(order.every((index,i)=>index>=0&&(!i||index>order[i-1])));
- const asset=source('landscape-material-data');
- assert.match(asset,/data:image\/jpeg;base64,\/9j\//);assert.ok(asset.length<950000);
+ for(const name of ['landscape-material-data','cavern-material-data']){
+  const asset=source(name);
+  assert.match(asset,/data:image\/jpeg;base64,\/9j\//);assert.ok(asset.length<950000);
+ }
 });

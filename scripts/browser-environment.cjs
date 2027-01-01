@@ -35,7 +35,7 @@ async function run(browser,errors){
    const terrain=w.scene.getObjectByName('ValleyTerrain');
    if(terrain?.geometry.name!=='PartitionedValleyTerrain'||terrain.material.map?.name!=='Schemervallei'||terrain.material.polygonOffset||terrain.material.transparent||!terrain.material.depthWrite)throw Error('Lost the single painted terrain surface');
    if(terrain.material.bumpMap?.channel!==1||!terrain.geometry.attributes.uv1)throw Error('Missing grain UVs');
-   for(const name of ['wood','stone','roof','moss']){
+   for(const name of ['wood','stone','roof','moss','portal','cliff','slab','bark']){
     const map=a.kit.material(name).map;
     if(!map||map.image.width!==512||map!==a.kit.tiles.get(name))throw Error('Missing shared tile: '+name);
    }
@@ -72,6 +72,7 @@ async function run(browser,errors){
   await walkTo(page,0,-56.7,.8);await driver.advance(page,25);await page.screenshot({path:'/tmp/emberwild-environment-ruin.png'});
   await page.keyboard.press('KeyE');await driver.advance(page,25);
   if(await page.evaluate(()=>__mobileState.area!=='roots'||__mobileWorld.environment.root.visible||!__mobileWorld.scene.getObjectByName('Wortelgrotten').parent.visible))throw Error('Outdoor scenery leaks into the cave');
+  if(await page.evaluate(()=>__mobileCamera.position.z>=17.5))throw Error('Camera crossed the portal arch at the cave spawn');
   console.log('Environment: cave frame',await page.evaluate(()=>__environmentFrame));
   await page.screenshot({path:'/tmp/emberwild-environment-cave.png'});await page.keyboard.press('KeyE');await driver.advance(page,25);
   if(await page.evaluate(()=>__mobileState.area!=='valley'||!__mobileWorld.environment.root.visible||__mobileWorld.scene.children.filter(n=>n.isHemisphereLight||n.isDirectionalLight).some((n,i)=>n.intensity!==__environmentLights[i])))throw Error('Returning from cave lost the environment or outdoor lighting');

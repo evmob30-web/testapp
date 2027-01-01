@@ -21,13 +21,13 @@ function kit(T){
   if(repeat)map.wrapS=map.wrapT=T.RepeatWrapping;
   return map;
  }
- // Boot with coloured surfaces, then upload the four crops once. No external URLs.
- const ready=new Promise(resolve=>{
-  if(!root.Image||!root.EmberLandscapeAtlas){resolve(false);return;}
+ // Both material sheets are local. Geometry remains readable if decoding fails.
+ const sheet=(url,names)=>new Promise(resolve=>{
+  if(!root.Image||!url){resolve(false);return;}
   const img=new root.Image();
   img.onload=()=>{
    const w=img.naturalWidth/2,h=img.naturalHeight/2;
-   for(const [i,name] of ['wood','roof','stone','moss'].entries()){
+   for(const [i,name] of names.entries()){
     const c=canvas(512),ctx=c.getContext('2d');
     ctx.drawImage(img,(i%2)*w+3,Math.floor(i/2)*h+3,w-6,h-6,0,0,512,512);
     tiles.set(name,texture(c,true));
@@ -36,13 +36,20 @@ function kit(T){
    resolve(true);
   };
   img.onerror=()=>resolve(false);
-  img.src=root.EmberLandscapeAtlas;
+  img.src=url;
  });
+ const ready=Promise.all([
+  sheet(root.EmberLandscapeAtlas,['wood','roof','stone','moss']),
+  sheet(root.EmberCavernAtlas,['slab','cliff','bark','portal'])
+ ]).then(results=>results.every(Boolean));
  function applyMap(name,m){
-  const tile=tiles.get(name==='bark'?'wood':name);
-  if(!tile)return;
+  const tile=tiles.get(name);
+  if(!tile||m.map===tile)return;
   m.map=tile;
-  m.color.setScalar(({wood:1.55,bark:1.1,stone:1.38,roof:1.75,moss:1.6})[name]||1);
+  m.color.setScalar(({wood:1.32,bark:1.15,stone:1.38,roof:1.75,moss:1.6,slab:2.1,cliff:2.0})[name]||1);
+  if(name==='portal'){
+   m.emissiveMap=tile;m.emissive.set('#e5feff');m.color.setScalar(.32);
+  }
   m.needsUpdate=true;
  }
  function material(name){
@@ -50,6 +57,7 @@ function kit(T){
   const metal=name==='bronze',unlit=name==='light';
   const m=unlit?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):
    new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:metal?.49:.92,metalness:metal?.38:0});
+  if(name==='portal'){m.emissive.set('#54bfb9');m.emissiveIntensity=.9;}
   m.name='Landschap/'+name;materials.set(name,m);applyMap(name,m);return m;
  }
  // Coordinate frames are local to the model. A separate colour per ring bakes

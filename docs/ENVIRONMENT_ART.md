@@ -1,4 +1,51 @@
-# Lindehaard en het Schemerwoud: omgeving
+# De Schemervallei en de Wortelgrotten
+
+De nieuwe modellen zijn onderdeel van de bestaande spelwereld. Je kunt `index.html` rechtstreeks openen of de site vanaf de hoofdmap van de repository aanbieden. De twee textuurbladen zitten in lokale scripts. Er is geen externe modelserver nodig.
+
+## Waar je de veranderingen ziet
+
+- **Lindehaard** heeft een rond bestraat plein met afgesleten zijpaden en een houten waterput met slinger. De herberg heeft gebogen leien daken, dakkapellen, een luifel en een verlicht torentje. De smederij heeft een kolenbed en een geschouderde schoorsteen. Op de gevel van het jagershuis hangt een gewei. De drie gebouwen delen vakwerk, koperen beslag en roosvensters.
+- **Het Schemerwoud** heeft gegroefde stammen met wortelaanzetten, afzonderlijke bladgroepen, spreidende sparrentakken, varens, struiken en een tweede bosrand tegen de bergen. De begroeiing verandert de navigatie niet.
+- **De noordelijke ruïne** heeft verweerde zuilen, klimop, reliëfs met een drieblad en een grillige rotswand. Het gewelfde portaal met zijn turkooizen werveling wordt zichtbaar wanneer de grotquest dat toestaat.
+- **De Wortelgrotten** hebben gebeeldhouwde wanden en wortelgewelven. De Sporehal heeft koele, groene lichtzwammen. Het Wortelarchief heeft paarse verlichting en verzonken boekennissen. In Het Stille Hart vormen grote wortels en amberkleurige kristallen de achterwand van het altaar. Ook de Wortelwachten, het wortelslot en de uitgang hebben nieuwe modellen.
+- De schietschijven, het magische oefenkristal, de proefstenen, de kruiden, de boskist, de kristallen en het Fluisterheiligdom krijgen hun extra vormen op hun bestaande objecten. De bestaande zichtbaarheid en aanraakdoelen blijven leidend.
+
+Draai de camera met de rechtermuisknop of veeg over de vrije ruimte op een aanraakscherm. Gebruik het muiswiel of knijp met twee vingers om de details te bekijken. De buitenste zoomgrens blijft 28 meter. De afstand in de grot wordt bij de uitgang tijdelijk korter doordat de camera vóór de boog blijft. Het startpunt van de speler is gelijk gebleven.
+
+## Opbouw en prestaties
+
+| Bestand | Functie |
+| --- | --- |
+| `js/landscape-kit.js` | Bouwt geïndexeerde vormen, taps toelopende profielen en materiaalbuffers bij het laden. |
+| `js/landscape-material-data.js` en `js/cavern-material-data.js` | Twee speciaal voor Emberwild gegenereerde JPEG-textuurbladen, samen circa 1,18 MB voor base64-codering. Acht gedeelde uitsneden van 512 × 512 pixels. |
+| `js/valley-art.js` | Planten, dennen, bergsilhouetten en beschildering van het bestaande grondoppervlak. |
+| `js/village-art.js` | Plaatselijke modellen voor de gebouwen, waterput, lampen, banieren en dorpshaard. |
+| `js/relic-art.js` | Ruïne, rotsen, sierwerk, kruiden en trainingsobjecten. |
+| `js/cavern-art.js` | Geometrie voor de kamers, poorten, wortels, zwammen, altaren en wachters. |
+| `js/environment-art.js`, `js/world.js`, `js/dungeon.js` | Plaatsing, instancing, kwaliteitswissels en aansluiting op de spelwereld. |
+| `js/exploration.js`, `js/archery.js`, `js/mage-training.js`, `js/arcane-trial.js` | Koppeling aan de bestaande opdrachtobjecten. |
+
+De vallei gebruikt nog steeds één ondoorzichtig grondoppervlak van `EmberTerrain`. Het oorspronkelijke netwerk van driehoeken, de hoogte −0,1 en de kleurcodes voor de dieptetests zijn behouden. Het spel kleurt diezelfde geometrie met een eenmalig getekende kaart met de weilanden, bermen en bestrating. Een tweede set textuurcoördinaten voegt fijn reliëf toe. Er liggen geen extra wegdekken boven het gras. De beelden voor de bladeren gebruiken een transparantiedrempel met diepteschrijven.
+
+De statische buitenomgeving met 53 bomen en 861 grasgroepen is geteld op de echte wereldindeling. Bij de overstap naar **Laag** wisselen de stammen, boomkruinen en bergkammen van geometrie. Kleinere begroeiing wordt uitgedund en rook verdwijnt. Normale kwaliteit hergebruikt de volledige buffers.
+
+| Statische buitenomgeving | Tekenopdrachten | Instanties | Driehoeken |
+| --- | ---: | ---: | ---: |
+| Vorige inrichting | 23 | 4.472 | 66.785 |
+| Nieuwe inrichting, volledig | 37 | 5.552 | 124.996 |
+| Nieuwe inrichting, laag | 37 | 2.881 | 73.730 |
+
+De telling omvat de samengevoegde architectuur en begroeiing. Lucht, rook, dynamische objecten, de grond zelf, personages en schaduwpasses vallen buiten die telling. Het aantal instanties telt alleen de herhaalde onderdelen. De grotgroep bevat 64.977 driehoeken inclusief de voorwaardelijke onderdelen van de groep, exclusief vijanden en buit. Deze aantallen voorspellen geen framerate op een specifieke computer of telefoon.
+
+## Controles herhalen
+
+1. Gebruik `node --test tests/*.cjs` voor de model- en gameplaytests. `tests/environment-art.test.cjs` controleert onder meer de geometrie, materiaalbronnen, voetafdrukken, camera bij de grotuitgang, zichtbaarheid en het wisselen van detailniveau.
+2. Start vanuit de projectmap `python3 -m http.server 8765 --bind 127.0.0.1`. Met Playwright en Chromium voer je `node scripts/browser-start.cjs --environment-only` uit. De test gebruikt de spelcamera en controleert onder meer de materialen, looproutes, invoer, een gesprek, de grot en de terugweg.
+3. De volledige browsertest maakt PNG-beelden met de spelcamera. Download na de run het artifact `emberwild-browser-screenshots` en bekijk de bestanden die beginnen met `emberwild-environment-`. Deze test gebruikt een vast testpersonage en schakelt vijanden tijdelijk uit in die testsessie. Voor het gewone spel verandert er niets.
+
+## Archief van de vorige inrichting
+
+Onderstaande metingen en beschrijvingen gaan over de eerdere versie van de vallei. De actuele modellen, grondafwerking en meetwaarden staan hierboven.
 
 De bestaande Schemervallei is verder aangekleed met oorspronkelijke, procedurele low-poly modellen. Deze wijziging richt zich op dezelfde speelomgeving; quests, personages, gevechtsregels en opgeslagen voortgang gebruiken hun bestaande systemen.
 
