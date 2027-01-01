@@ -14,6 +14,26 @@ const thornBalanceBrowser=require('./browser-thorn-balance.cjs');
 const starterArmorBrowser=require('./browser-starter-armor.cjs');
 const environmentBrowser=require('./browser-environment.cjs');
 const characterArtBrowser=require('./browser-character-art.cjs');
+// The normal local invocation still runs every check. CI assigns these
+// independent pages to different runners to keep software WebGL within budget.
+async function checkAdventure(browser,errors){
+ await questLootBrowser.run(browser,errors);
+ await terrainBrowser.run(browser,errors);
+ await wolfBrowser.run(browser,errors);
+ await markerBrowser.run(browser,errors);
+ await mageTrainingBrowser.run(browser,errors);
+ await arcaneTrialBrowser.run(browser,errors);
+ await polishBrowser.run(browser,errors);
+ await questGuideBrowser.run(browser,errors);
+}
+async function checkControls(browser,errors){
+ await mobileBrowser.run(browser,errors);
+ await mobileProfilesBrowser.run(browser,errors);
+ await scalingRewardsBrowser.run(browser,errors);
+ await thornBalanceBrowser.run(browser,errors);
+ await starterArmorBrowser.run(browser,errors);
+ await characterArtBrowser.run(browser,errors);
+}
 async function currentState(page){return page.evaluate(()=>{const roster=JSON.parse(localStorage.getItem('emberwild-characters-v1'));return roster?.slots[roster.active]?.state;});}
 async function continueHero(page,index=0){await page.locator('#play').click();await page.locator('#character-play-'+index).click();}
 async function observeForest(page){await page.addInitScript(()=>{
@@ -95,6 +115,18 @@ async function checkGrove(browser,errors){
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.EMBERWILD_CHROMIUM_PATH?{executablePath:process.env.EMBERWILD_CHROMIUM_PATH}:{}),args:['--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice(8);
+ if(suite&&suite!=='world'){
+  const errors=[];
+  try{
+   if(suite==='adventure')await checkAdventure(browser,errors);
+   else if(suite==='controls')await checkControls(browser,errors);
+   else throw Error('Unknown browser suite: '+suite);
+   console.log(suite,JSON.stringify({errors}));
+   if(errors.length)process.exitCode=1;
+  }finally{await browser.close();}
+  return;
+ }
  if(process.argv.includes('--characters-only')){const errors=[];try{await characterArtBrowser.run(browser,errors);console.log('Character art',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--environment-only')){const errors=[];try{await environmentBrowser.run(browser,errors);console.log('Environment',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--starter-only')){const errors=[];try{await starterArmorBrowser.run(browser,errors);console.log('Starter armor',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
@@ -120,7 +152,11 @@ async function checkGrove(browser,errors){
    Object.defineProperty(window,'EmberModelAssets',{value:api,writable:true,configurable:true});
   }});
  });
- const errors=[];await observeForest(page);
+ const errors=[];
+ // Exercise both areas early so that the normal screenshots remain available
+ // even on runners where a longer, unrelated combat scenario times out.
+ if(!process.argv.includes('--preview-only'))await environmentBrowser.run(browser,errors);
+ await observeForest(page);
  page.on('pageerror',e=>errors.push(e.stack||e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.goto(process.env.EMBERWILD_BASE_URL||'http://127.0.0.1:8765/',{waitUntil:'load'});
@@ -350,55 +386,62 @@ async function checkGrove(browser,errors){
  }
  await migrated.evaluate(()=>sessionStorage.removeItem('npc-camera-fixture'));
  await migrated.addInitScript(()=>{if(sessionStorage.getItem('wolf-fixture'))return;const raw=localStorage.getItem('emberwild-characters-v1');if(!raw)return;const roster=JSON.parse(raw),state=roster.slots[0].state;state.x=-13;state.z=-4;state.quest=1;localStorage.setItem('emberwild-characters-v1',JSON.stringify(roster));sessionStorage.setItem('wolf-fixture','1');});
- await migrated.reload({waitUntil:'load'});await continueHero(migrated);
- await migrated.waitForFunction(()=>window.__wolves?.[0]?.motion.warning>.4,null,{timeout:30000});await migrated.screenshot({path:'/tmp/emberwild-wolf-warning.png'});
- await migrated.waitForFunction(()=>window.__wolves?.[0]?.motion.strike>.2,null,{timeout:30000});
- await migrated.keyboard.press('Escape');await migrated.locator('#new').click();await migrated.locator('#character-delete-0').click();await migrated.locator('#character-delete-accept').click();await migrated.reload({waitUntil:'load'});await migrated.locator('#play').click();
+ // Check both brief poses in simulation time, independent of how fast
+ // SwiftShader can draw a frame. Use the same game loop as the grove tests.
+ await mobileBrowser.observe(migrated,null);
+ await migrated.reload({waitUntil:'load'});await mobileBrowser.advance(migrated,1);await continueHero(migrated);
+ async function wolfPose(pose,threshold,maxFrames){
+  await migrated.evaluate(({pose,threshold,maxFrames})=>{
+   for(let i=0;i<maxFrames;i++){
+    __advance(1,false);
+    if(window.__wolves?.[0]?.motion[pose]>threshold){__advance(1);return;}
+   }
+   const e=__mobileWorld.enemies.find(enemy=>enemy.id==='w1');
+   throw Error('Missing wolf '+pose+' after '+maxFrames+' ticks: '+JSON.stringify({visible:e.mesh.visible,attack:e.attack,telegraph:e.telegraph,hp:e.hp,position:e.mesh.position.toArray()}));
+  },{pose,threshold,maxFrames});
+ }
+ await wolfPose('warning',.4,90);await migrated.screenshot({path:'/tmp/emberwild-wolf-warning.png'});
+ await wolfPose('strike',.2,24);
+ await migrated.keyboard.press('Escape');
+ // The onboarding panel observes the mode during the next frame. Advance
+ // that paused frame before clicking the underlying character-selection UI.
+ await mobileBrowser.advance(migrated,1);
+ await migrated.locator('#new').click();await migrated.locator('#character-delete-0').click();await migrated.locator('#character-delete-accept').click();await migrated.reload({waitUntil:'load'});await migrated.locator('#play').click();
  if(await migrated.locator('[id^="character-play-"]').count()!==0||await migrated.locator('[id^="character-create-"]').count()!==3)errors.push('Deleted legacy hero was imported again');
  await migrated.close();console.log('Browser: migration/NPC flow',JSON.stringify({errors}));
 
  // A real boss fight exercises the weighted model, timed slam and cosmetic defeat.
  const bossPage=await browser.newPage({viewport:{width:960,height:640}});await observeForest(bossPage);bossPage.on('pageerror',e=>errors.push('Doornwachter: '+e.message));
+ await mobileBrowser.observe(bossPage,null);
  await bossPage.addInitScript(()=>{
   if(!sessionStorage.getItem('thorn-fixture')){sessionStorage.setItem('thorn-fixture','1');localStorage.setItem('emberwild-characters-v1',JSON.stringify({version:1,active:0,slots:[{name:'Eindbaasproef',state:{version:1,classId:'guardian',level:4,hp:154,quest:3,x:0,z:-50,crystals:['c1','c2','c3'],kills:['w1','w2','w3'],potions:3}},null,null]}));}
-  Object.defineProperty(window,'EmberWorld',{configurable:true,set(api){const create=api.createWorld;api.createWorld=(...args)=>window.__thornWorld=create(...args);Object.defineProperty(window,'EmberWorld',{value:api,writable:true,configurable:true});}});
+  Object.defineProperty(window,'__thornWorld',{get:()=>window.__mobileWorld});
  });
  await bossPage.goto(process.env.EMBERWILD_BASE_URL||'http://127.0.0.1:8765/',{waitUntil:'load'});await continueHero(bossPage);
- await bossPage.waitForFunction(()=>window.__thornBoss?.motion.warning>.65,null,{timeout:60000});await bossPage.keyboard.press('Escape');
- const frozenBoss=await bossPage.evaluate(()=>({windup:__thornWorld.enemies.find(e=>e.id==='boss').windup,arm:__thornBoss.joints.arm_r.quaternion.toArray()}));await bossPage.waitForTimeout(200);
+ await questLootBrowser.until(bossPage,()=>window.__thornBoss?.motion.warning>.65);await bossPage.keyboard.press('Escape');
+ const frozenBoss=await bossPage.evaluate(()=>({windup:__thornWorld.enemies.find(e=>e.id==='boss').windup,arm:__thornBoss.joints.arm_r.quaternion.toArray()}));await mobileBrowser.advance(bossPage,6);
  if(await bossPage.evaluate(before=>__thornWorld.enemies.find(e=>e.id==='boss').windup!==before.windup||__thornBoss.joints.arm_r.quaternion.toArray().some((n,i)=>n!==before.arm[i]),frozenBoss))errors.push('Boss warning moved while paused');
  await bossPage.screenshot({path:'/tmp/emberwild-thorn-warning.png'});await bossPage.keyboard.press('Escape');
- await bossPage.waitForFunction(()=>__thornBoss.motion.strike>.6,null,{timeout:60000});await bossPage.screenshot({path:'/tmp/emberwild-thorn-impact.png'});
+ await questLootBrowser.until(bossPage,()=>__thornBoss.motion.strike>.6);await mobileBrowser.advance(bossPage,1);await bossPage.screenshot({path:'/tmp/emberwild-thorn-impact.png'});
  const bossArt=await bossPage.evaluate(()=>({weighted:__thornBoss.meshes.every(m=>m.isSkinnedMesh),draws:__thornBoss.meshes.length,bark:__thornWorld.effects.some(e=>e.kind==='bark'&&e.sharedGeometry)}));if(!bossArt.weighted||bossArt.draws>8||!bossArt.bark)errors.push('Boss art/impact missing: '+JSON.stringify(bossArt));
- await bossPage.locator('#magic').click();
+ await bossPage.locator('#magic').click();await mobileBrowser.advance(bossPage,1);
  for(let i=0;i<8;i++){
   if(!await bossPage.evaluate(()=>__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible))break;
-  await bossPage.waitForFunction(()=>document.getElementById('attack-cd').textContent==='Klaar',null,{timeout:25000});await bossPage.locator('#attack').click();
-  await bossPage.waitForFunction(()=>!__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible||document.getElementById('attack-cd').textContent!=='Klaar',null,{timeout:25000});
-  await bossPage.waitForFunction(()=>!__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible||document.getElementById('attack-cd').textContent==='Klaar',null,{timeout:25000});
+  await questLootBrowser.until(bossPage,()=>document.getElementById('attack-cd').textContent==='Klaar');await bossPage.locator('#attack').click();
+  await questLootBrowser.until(bossPage,()=>!__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible||document.getElementById('attack-cd').textContent!=='Klaar');
+  await questLootBrowser.until(bossPage,()=>!__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible||document.getElementById('attack-cd').textContent==='Klaar');
  }
- await bossPage.waitForFunction(()=>!__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible,null,{timeout:15000});await bossPage.keyboard.press('Escape');
- const defeat=await bossPage.evaluate(()=>({dying:__thornBoss.dying,separate:__thornBoss.model.parent!==__thornBoss.group,killed:JSON.parse(localStorage.getItem('emberwild-characters-v1')).slots[0].state.kills.includes('boss'),phase:__thornBoss.motion.defeat}));if(!defeat.dying||!defeat.separate||!defeat.killed)errors.push('Boss defeat/reward did not separate visuals from gameplay: '+JSON.stringify(defeat));await bossPage.waitForTimeout(200);if(await bossPage.evaluate(p=>__thornBoss.motion.defeat!==p,defeat.phase))errors.push('Cosmetic defeat moved during pause');
- await bossPage.screenshot({path:'/tmp/emberwild-thorn-defeat.png'});await bossPage.keyboard.press('Escape');await lootBody(bossPage,'__thornWorld','boss');await bossPage.waitForFunction(()=>!__thornBoss.dying,null,{timeout:60000});
+ await questLootBrowser.until(bossPage,()=>!__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible);await bossPage.keyboard.press('Escape');
+ const defeat=await bossPage.evaluate(()=>({dying:__thornBoss.dying,separate:__thornBoss.model.parent!==__thornBoss.group,killed:JSON.parse(localStorage.getItem('emberwild-characters-v1')).slots[0].state.kills.includes('boss'),phase:__thornBoss.motion.defeat}));if(!defeat.dying||!defeat.separate||!defeat.killed)errors.push('Boss defeat/reward did not separate visuals from gameplay: '+JSON.stringify(defeat));await mobileBrowser.advance(bossPage,6);if(await bossPage.evaluate(p=>__thornBoss.motion.defeat!==p,defeat.phase))errors.push('Cosmetic defeat moved during pause');
+ await bossPage.screenshot({path:'/tmp/emberwild-thorn-defeat.png'});await bossPage.keyboard.press('Escape');await lootBody(bossPage,'__thornWorld','boss');await questLootBrowser.until(bossPage,()=>!__thornBoss.dying);
  if(await bossPage.evaluate(()=>!!__thornWorld.scene.getObjectByName('DoornwachterDefeat')))errors.push('Boss corpse was not cleaned up');
  await bossPage.reload({waitUntil:'load'});await continueHero(bossPage);if(await bossPage.evaluate(()=>__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible||__thornBoss.dying))errors.push('Boss returned before its saved respawn time');await bossPage.close();console.log('Browser: Doornwachter flow',JSON.stringify({errors}));
 
  await checkGrove(browser,errors);
- await questLootBrowser.run(browser,errors);
- await terrainBrowser.run(browser,errors);
- await wolfBrowser.run(browser,errors);
- await markerBrowser.run(browser,errors);
- await mageTrainingBrowser.run(browser,errors);
- await arcaneTrialBrowser.run(browser,errors);
- await polishBrowser.run(browser,errors);
- await questGuideBrowser.run(browser,errors);
- await mobileBrowser.run(browser,errors);
- await mobileProfilesBrowser.run(browser,errors);
- await scalingRewardsBrowser.run(browser,errors);
- await thornBalanceBrowser.run(browser,errors);
- await starterArmorBrowser.run(browser,errors);
- await environmentBrowser.run(browser,errors);
- await characterArtBrowser.run(browser,errors);
+ if(!suite){
+  await checkAdventure(browser,errors);
+  await checkControls(browser,errors);
+ }
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){
  // The embedded assets must also work when index.html is opened directly, without HTTP.

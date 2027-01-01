@@ -97,8 +97,13 @@ function create(T){
   }
   // All clumps share a material; batch them into one reusable geometry per hairstyle.
   const positions=[],normals=[],colors=[],uvs=[],indices=[];
-  for(const mesh of group.children){const g=mesh.geometry,offset=positions.length/3;positions.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array);uvs.push(...g.attributes.uv.array);for(const i of g.index.array)indices.push(offset+i);g.dispose();}
-  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);cachedHair.set(style,geometry);
+  let lengthStart=null;
+  for(const mesh of group.children){
+   const g=mesh.geometry,offset=positions.length/3;
+   // These trailing locks can also be fitted to the male player's scalp.
+   if(!lengthStart&&/^(long_lock|braid_weave)_/.test(mesh.name))lengthStart={vertex:offset,index:indices.length};
+   positions.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colors.push(...g.attributes.color.array);uvs.push(...g.attributes.uv.array);for(const i of g.index.array)indices.push(offset+i);g.dispose();}
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.userData.lengthStart=lengthStart;cachedHair.set(style,geometry);
   group.clear();add(style+'_cap',geometry);return group;
  }
  const chestOutline=[[-.35,.31],[-.17,.36],[0,.23],[.17,.36],[.35,.31],[.42,.10],[.33,-.23],[.16,-.43],[0,-.47],[-.16,-.43],[-.33,-.23],[-.42,.10]];

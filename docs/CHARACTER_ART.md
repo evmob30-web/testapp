@@ -1,20 +1,23 @@
 # Geschilderde fantasy-personages
 
+De nieuwste gezichtsvormen, uiterlijkkeuze en portretstand staan beschreven in
+[Eigen gezichtsvormen](FACE_IDENTITIES.md). De speler kan nu ook de vrouwelijke
+basis gebruiken; iedere menselijke NPC heeft een eigen gezichtspreset.
+
 De speler en de zes menselijke NPC's gebruiken een nieuwe anatomische basis,
 met volwassen mannelijke en vrouwelijke verhoudingen, doorlopende gezichtsvlakken,
 oren, oogleden, neus, lippen en gedetailleerde vingers. Het doel is een volwassen,
 geschilderde fantasierichting. De modellen verschijnen in de echte character
 creator, de gewone spelcamera en bestaande NPC-gesprekken.
 
-[Echt spelbeeld van Bram](../assets/previews/character-bram.webp) ·
-[Echt spelbeeld van Elin](../assets/previews/character-elin.webp).
-Deze voorbeelden gebruiken de normale NPC-camera, zonder vervangende renderer.
+[Actuele portretten uit de creator](FACE_IDENTITIES.md) tonen de verschillende
+gezichtsvormen en drie aanzichten van de vernieuwde mannelijke held.
 
 ## Wat zichtbaar verandert
 
 - Een anatomische, gewogen mesh vervangt de eenvoudige romp, ledematen en gezichten.
-  Elin, Mira en Lyra gebruiken de vrouwelijke basis; de speler en overige NPC's de
-  mannelijke basis. De bestaande uiterlijkkeuzes en NPC-identiteiten blijven gelden.
+  Elin, Mira en Lyra gebruiken de vrouwelijke basis; de overige NPC's de
+  mannelijke basis. De speler kiest beide varianten via het bestaande creator-scherm.
 - Een passend leren jasje, echte randbiezen, een diagonale riem met gestikte randen
   en gesp. Borstpantser vervormt mee met dezelfde botten en ligt 0,035 speleenheid
   boven het basisjasje. Aan- en uitdoen gebruikt dezelfde uitrustingsslots.
@@ -28,7 +31,7 @@ Deze voorbeelden gebruiken de normale NPC-camera, zonder vervangende renderer.
 
 Classes, gevechten, beweging, rollen, wapenbevestigingen, uitrustingsbonussen,
 quests en opslag gebruiken hun bestaande systemen. Wolven en eindbazen behouden
-hun eigen modellen. Dit voegt geen class- of geslachtskeuzescherm toe.
+hun eigen modellen. De uiterlijkkeuze staat in het bestaande creator-scherm.
 
 ## Bron en auteurswerk
 
@@ -50,6 +53,7 @@ in een externe viewer toont dus nog het oude basismodel.
 | --- | --- |
 | `scripts/build-anatomical-hero.py` | Downloadt vastgepinde CC0-brondata, past volwassen vormen toe, retarget, maakt kledingdetails en schrijft het pakket |
 | `js/hero-model-data.js` | Ingebedde, gequantiseerde en gzip-gecomprimeerde mannelijke/vrouwelijke meshes met gewichten en bronvermelding |
+| `js/male-portrait.js` | Gezicht, hals, gebogen ogen, wenkbrauwen, kapselpasvorm en materialen van de mannelijke speler |
 | `js/hero-model.js` | Eenmalig uitpakken, geometriecache, materiaalatlas, modeladapter, accessoirepasvorm en gewogen borstpantser |
 | `assets/textures/hero-materials.webp` | Geschilderde kleding- en metaalatlas |
 | `js/hero-material-data.js` | Identieke ingebedde WebP voor starten zonder asset-downloads |
@@ -102,7 +106,7 @@ CC0-herkomst, beide lichaamsvarianten, eindige geometrie, geldige botindices,
 genormaliseerde gewichten, budget, echte elleboogvervorming, onafhankelijke kleuren,
 grondvrijheid tijdens rollen, borstpantserlagen, uitrustingsbonussen en de reserve
 zonder gzip-ondersteuning. De bestaande modeltests blijven de eerdere route testen.
-De complete Node-suite bevat 264 geslaagde tests. Opnieuw bouwen met dezelfde
+Opnieuw bouwen met dezelfde
 brondata leverde een byte-identiek ingepakt model op.
 
 `scripts/browser-character-art.cjs` controleert in Chromium/WebGL de drie echte
@@ -110,7 +114,7 @@ classvoorbeelden, Flame Guardian, gekozen huidskleur, het laden van de geschilde
 atlas, startpantser/HP, herladen en de zes NPC's via de normale interactie en
 gesprekscamera. Pixel 7-emulatie gebruikt echte touch-events voor een nieuwe Magiër
 en het selecteren, automatisch benaderen en aanspreken van Elin. Screenshots komen
-in het Actions-artifact `emberwild-browser-screenshots` als `emberwild-character-*.png`.
+in het Actions-artifact `emberwild-browser-controls` als `emberwild-character-*.png`.
 Ook direct openen via `file://` wordt gecontroleerd. De aparte
 `scripts/browser-starter-armor.cjs` controleert startuitrusting, volle HP,
 uitdoen/herladen en bestaande lege of aangepaste slots op desktop, telefoon en tablet.

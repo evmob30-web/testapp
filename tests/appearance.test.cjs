@@ -20,6 +20,12 @@ test('creator accepts supported values and clamps bad saved appearance',()=>{
  assert.equal(root.RPG.restore(JSON.stringify({...state,appearance:{hairColor:'malicious',hairStyle:'unknown'}})).appearance.hairColor,'auburn');
  assert.equal(root.RPG.restore(JSON.stringify({...state,appearance:null})).appearance.hairStyle,'short');
 });
+test('body choice survives save restoration and old or invalid values keep the previous male default',()=>{
+ const state=root.RPG.fresh('mage');state.quest=3;state.gold=72;state.appearance.bodyType='female';
+ const restored=root.RPG.restore(JSON.stringify(state));assert.equal(restored.appearance.bodyType,'female');assert.equal(restored.quest,3);assert.equal(restored.gold,72);assert.equal(restored.classId,'mage');
+ for(const raw of [undefined,null,'unknown','__proto__'])assert.equal(root.RPG.normalizeAppearance({bodyType:raw}).bodyType,'male');
+ delete state.appearance.bodyType;assert.equal(root.RPG.restore(JSON.stringify(state)).appearance.bodyType,'male');
+});
 test('hair changes do not replace bones, skins or sword attachment',()=>{
  const rig=root.EmberCharacterRig.create(THREE);
  const flame=root.EmberFlameGuardian.decorate(THREE,rig);

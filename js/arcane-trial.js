@@ -49,7 +49,7 @@ function createActor(T){
  return {...rig,assets,ready,core,halo,orbit,mage,update,reset,signal,hit(){flash=.22;},attack(kind){signal(kind);},defeat(){casting=false;},get dying(){return false;}};
 }
 function create(world){
- const T=root.THREE,D=root.EmberAdventureData.arcaneTrial,boss=world.enemies.find(e=>e.id===D.spawnId),arena=new T.Group();arena.name='VaelQuestArena';arena.position.set(D.x,0,D.z);world.scene.add(arena);
+ const T=root.THREE,D=root.EmberAdventureData.arcaneTrial,boss=world.enemies.find(e=>e.id===D.spawnId),arena=new T.Group();arena.name='VaelQuestArena';arena.position.set(D.x,0,D.z);world.scene.add(arena);world.environment.relics.focus(arena,true);
  const ink=new T.MeshBasicMaterial({color:'#9db9ed',transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}),warn=new T.MeshBasicMaterial({color:'#ff9d59',transparent:true,opacity:.36,side:T.DoubleSide,depthWrite:false,fog:false}),edge=warn.clone();edge.opacity=.85;
  const ring=new T.Mesh(new T.RingGeometry(D.radius-.045,D.radius,64),ink);ring.rotation.x=-Math.PI/2;ring.position.y=.065;arena.add(ring);
  const stone=new T.MeshStandardMaterial({color:'#6a7086',roughness:.85}),glow=new T.MeshStandardMaterial({color:'#b8b7ee',emissive:'#6965aa',emissiveIntensity:.55,roughness:.5});

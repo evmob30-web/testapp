@@ -13,7 +13,13 @@ async function setup(page,errors,mobile=false){
   }});
  });
  await page.goto(url(),{waitUntil:'load'});await driver.advance(page,1);
- await page.evaluate(async()=>{await __mobileWorld.modelAssets.ready;await Promise.all([...__mobileWorld.npcActors.values()].map(e=>e.actor.ready));});
+ await page.evaluate(async()=>{
+  __mobileWorld.scene.onAfterRender=renderer=>{
+   const {calls,triangles}=renderer.info.render;
+   window.__environmentFrame={calls,triangles};
+  };
+  await __mobileWorld.modelAssets.ready;
+  if(!await __mobileWorld.environment.kit.ready)throw Error('Local landscape atlas failed to decode');await Promise.all([...__mobileWorld.npcActors.values()].map(e=>e.actor.ready));});
  if(!mobile){await page.locator('#play').click();await page.locator('#character-play-0').click();}else{const input=await driver.fingers(page);await input.element('play');await input.element('character-play-0');}
  await driver.advance(page,25);await page.evaluate(()=>window.__questWorld=__mobileWorld);
 }
@@ -25,10 +31,18 @@ async function run(browser,errors){
    const w=__mobileWorld,a=w.environment,f=EmberNavigation.createField({bounds:{minX:-32,maxX:32,minZ:-60,maxZ:31},radius:.55,circles:w.colliders}),start={x:0,z:22};
    const goals=[...w.npcActors.values()].map(n=>({x:n.actor.group.position.x,z:n.actor.group.position.z})).concat(RPG.explorationSpots,RPG.crystals,EmberAdventureData.trainingClearings,[{x:0,z:-58.5}]);
    for(const g of goals){const route=f.findPath(start,{...g,range:1.6});if(!route)throw Error('Scenery blocks a gameplay site: '+JSON.stringify(g));let previous=start;for(const p of route){if(!f.clear(previous,p))throw Error('Route crosses scenery');previous=p;}}
-   if(a.stats.batches>24||a.stats.triangles>90000||a.stats.houses.length!==3)throw Error('Scenery draw budget exceeded: '+JSON.stringify(a.stats));
-   if(!w.scene.getObjectByName('ValleyTerrain')||w.scene.getObjectByName('ValleyTerrain').material.map)throw Error('Scenery replaced or textured the stable ground');
+   if(a.stats.batches>37||a.stats.triangles>130000||a.stats.houses.length!==3||a.stats.trees!==53)throw Error('Scenery draw budget exceeded: '+JSON.stringify(a.stats));
+   const terrain=w.scene.getObjectByName('ValleyTerrain');
+   if(terrain?.geometry.name!=='PartitionedValleyTerrain'||terrain.material.map?.name!=='Schemervallei'||terrain.material.polygonOffset||terrain.material.transparent||!terrain.material.depthWrite)throw Error('Lost the single painted terrain surface');
+   if(terrain.material.bumpMap||!terrain.geometry.attributes.uv1)throw Error('Unexpected relief cost in automatic mode');
+   for(const name of ['wood','stone','roof','moss','portal','cliff','slab','bark']){
+    const map=a.kit.material(name).map;
+    if(!map||map.image.width!==512||map!==a.kit.tiles.get(name))throw Error('Missing shared tile: '+name);
+   }
+   for(const name of ['Lindehaard/Vakwerk','Noorderpoort','Wortelgrotten','Boskist','Wortelwacht'])if(!w.scene.getObjectByName(name))throw Error('Missing model: '+name);
    window.__environmentLights=w.scene.children.filter(n=>n.isHemisphereLight||n.isDirectionalLight).map(n=>n.intensity);
-   return {stats:a.stats,routes:goals.length,lights:__environmentLights};
+   if(!__environmentFrame?.triangles)throw Error('Missing WebGL render statistics');
+   return {stats:a.stats,routes:goals.length,lights:__environmentLights,frame:__environmentFrame};
   });
   console.log('Environment: complete valley collision/navigation and draw budget',JSON.stringify(report));
   const radius=()=>page.evaluate(()=>__mobileCamera.position.distanceTo(new THREE.Vector3(__mobileState.x,1.8,__mobileState.z)));
@@ -57,7 +71,9 @@ async function run(browser,errors){
   await page.screenshot({path:'/tmp/emberwild-environment-forest.png'});
   await walkTo(page,0,-56.7,.8);await driver.advance(page,25);await page.screenshot({path:'/tmp/emberwild-environment-ruin.png'});
   await page.keyboard.press('KeyE');await driver.advance(page,25);
-  if(await page.evaluate(()=>__mobileState.area!=='roots'||__mobileWorld.environment.root.visible))throw Error('Outdoor scenery leaks into the cave');
+  if(await page.evaluate(()=>__mobileState.area!=='roots'||__mobileWorld.environment.root.visible||!__mobileWorld.scene.getObjectByName('Wortelgrotten').parent.visible))throw Error('Outdoor scenery leaks into the cave');
+  if(await page.evaluate(()=>__mobileCamera.position.z>=17.5))throw Error('Camera crossed the portal arch at the cave spawn');
+  console.log('Environment: cave frame',await page.evaluate(()=>__environmentFrame));
   await page.screenshot({path:'/tmp/emberwild-environment-cave.png'});await page.keyboard.press('KeyE');await driver.advance(page,25);
   if(await page.evaluate(()=>__mobileState.area!=='valley'||!__mobileWorld.environment.root.visible||__mobileWorld.scene.children.filter(n=>n.isHemisphereLight||n.isDirectionalLight).some((n,i)=>n.intensity!==__environmentLights[i])))throw Error('Returning from cave lost the environment or outdoor lighting');
   if(Math.abs(await radius()-18)>.15)throw Error('Returning from the cave did not restore the outdoor view');
@@ -76,11 +92,16 @@ async function run(browser,errors){
   await driver.orient(phone,input,'npc:rowan');await driver.select(phone,input,'npc:rowan');await driver.settle(phone);
   if(await phone.locator('#dialog').isHidden())throw Error('Touch NPC marker/approach/dialogue obstructed by scenery');await phone.screenshot({path:'/tmp/emberwild-environment-phone-dialogue.png'});await input.element('dialog-close');await driver.advance(phone,20);
   await input.element('pause');await input.element('settings-open');await phone.locator('#quality-mode').selectOption('low');await driver.advance(phone,2);
-  const low=await phone.evaluate(()=>{const detail=[];__mobileWorld.environment.root.traverse(m=>{if(m.name.endsWith('/detail'))detail.push({visible:m.visible,count:m.count,full:m.userData.fullCount});});return {detail,smoke:__mobileWorld.environment.root.getObjectByName('ChimneySmoke').visible,root:__mobileWorld.environment.root.visible};});
+  const low=await phone.evaluate(()=>{const detail=[];__mobileWorld.environment.root.traverse(m=>{if(m.name.endsWith('/detail'))detail.push({visible:m.visible,count:m.count,full:m.userData.fullCount});});let tris=0;__mobileWorld.environment.root.traverseVisible(m=>{if(m.isMesh&&m.material.visible)tris+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1);});return {detail,tris,smoke:__mobileWorld.environment.root.getObjectByName('ChimneySmoke').visible,root:__mobileWorld.environment.root.visible};});
+  console.log('Environment: low phone scenery',low.tris,'triangles');
+  if(low.tris>=85000)throw Error('Mobile scenery exceeds low budget: '+low.tris);
   if(!low.root||low.smoke||low.detail.length<3||low.detail.some(m=>!m.visible||m.count<=0||m.count>=m.full))throw Error('Mobile low quality must retain a reduced groundcover subset');
   await input.element('settings-close-top');await input.element('play');await driver.advance(phone,2);await phone.screenshot({path:'/tmp/emberwild-environment-phone-low.png'});
   await input.element('pause');await input.element('settings-open');
+  await phone.locator('#quality-mode').selectOption('high');await driver.advance(phone,2);
+  if(await phone.evaluate(()=>__mobileWorld.scene.getObjectByName('ValleyTerrain').material.bumpMap?.channel!==1))throw Error('High quality relief not applied');
   await phone.locator('#quality-mode').selectOption('auto');await input.element('settings-close-top');await input.element('play');await driver.advance(phone,2);await phone.screenshot({path:'/tmp/emberwild-environment-phone.png'});
+  if(await phone.evaluate(()=>!!__mobileWorld.scene.getObjectByName('ValleyTerrain').material.bumpMap))throw Error('Switching back to auto kept the relief pass');
   console.log('Environment: phone touch detection, native multitouch camera/joystick, NPC marker tap/approach/dialogue, low/auto quality passed');
  }catch(error){await phone.screenshot({path:'/tmp/emberwild-environment-phone-failure.png'}).catch(()=>{});throw error;}finally{await context.close();}
 }

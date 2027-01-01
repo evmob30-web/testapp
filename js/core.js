@@ -1,8 +1,8 @@
 (function(root){
 const classes={guardian:{id:'guardian',name:'Wachter',description:'Vecht van dichtbij met een zwaard en gebruik Vonkflits.',loadoutDescription:'Zwaard vanaf de start · Meer gezondheid',hp:100,speed:5,dodge:1.35,starter:'sword',melee:22,ranged:24,skill:{name:'Vonkflits',kind:'magic',cooldown:3.5,range:13,bonus:16}},ranger:{id:'ranger',name:'Woudloper',description:'Houd afstand met je boog en gebruik Vonkpijl.',loadoutDescription:'Boog vanaf de start · Snellere beweging',hp:85,speed:5.5,dodge:1.15,starter:'bow',melee:20,ranged:26,skill:{name:'Vonkpijl',kind:'arrow',cooldown:4,range:25,bonus:16}}};
 classes.mage={id:'mage',name:'Magiër',description:'Vuur Vonkbollen, bescherm jezelf met een barrière en leer Blink via je levels.',loadoutDescription:'Vonkstaf vanaf de start · 100 mana · Herstelt vanzelf',hp:75,speed:5.1,dodge:1.25,starter:'staff',melee:17,ranged:22,mana:100,regen:7,primary:{name:'Vonkbol',cost:8,cooldown:.65,range:24,speed:21},skill:{name:'Vrieskring',kind:'frost',cooldown:8,range:4.8,cost:24,bonus:0}};
-const appearanceChoices={hairStyle:['short','long','braid'],hairColor:['auburn','chestnut','blonde','black','silver'],skinTone:['fair','warm','tan','deep'],eyeColor:['green','blue','hazel','violet']};
-function defaultAppearance(){return {hairStyle:'short',hairColor:'auburn',skinTone:'warm',eyeColor:'green'};}
+const appearanceChoices={bodyType:['male','female'],hairStyle:['short','long','braid'],hairColor:['auburn','chestnut','blonde','black','silver'],skinTone:['fair','warm','tan','deep'],eyeColor:['green','blue','hazel','violet']};
+function defaultAppearance(){return {bodyType:'male',hairStyle:'short',hairColor:'auburn',skinTone:'warm',eyeColor:'green'};}
 function normalizeAppearance(raw){
  const base=defaultAppearance(),input=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
  for(const key of Object.keys(base))if(appearanceChoices[key].includes(input[key]))base[key]=input[key];

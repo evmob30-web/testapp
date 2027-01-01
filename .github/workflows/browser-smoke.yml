@@ -27,6 +27,20 @@ on:
       - '.github/workflows/browser-smoke.yml'
 jobs:
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: world
+            check: browser
+            artifact: emberwild-browser-screenshots
+          - suite: adventure
+            check: Adventure and terrain
+            artifact: emberwild-browser-adventure
+          - suite: controls
+            check: Controls and character art
+            artifact: emberwild-browser-controls
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -45,9 +59,9 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - run: nohup python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/emberwild-http.log 2>&1 &
-      - run: node scripts/browser-start.cjs
+      - run: node scripts/browser-start.cjs --suite=${{ matrix.suite }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: emberwild-browser-screenshots
+          name: ${{ matrix.artifact }}
           path: /tmp/emberwild-*.png

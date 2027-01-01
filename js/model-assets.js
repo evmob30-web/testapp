@@ -16,15 +16,29 @@ function load(id){
 }
 function attach(T,rig,flame,appearance){
  const models=new T.Group();models.name='EmberwildGLBModels';rig.group.add(models);
- const variants=new Map();let choice={id:'classic',look:{},classId:'guardian'},status='loading',failure=null;
+ const variants=new Map(),bindings=[];let choice={id:'classic',look:{},classId:'guardian'},status='loading',failure=null;
  const fallback=[...(flame?.baseMeshes||[]),...(flame?.costumeMeshes||[])];
  const existing=new Map(Object.values(rig.joints).map(b=>[b.name,b]));
+ function bindMaterial(binding){
+  if(binding.mesh.geometry.userData.malePortrait){
+   binding.portraitMaterial??=root.EmberMalePortrait.kit(T).material(binding.originalMaterial);
+   binding.mesh.material=binding.portraitMaterial;
+  }else binding.mesh.material=binding.originalMaterial;
+ }
  function apply(){
   if(status!=='ready')return;
   // These lists were captured before armor, hair, the bow and other rewards exist.
   for(const mesh of fallback)mesh.visible=false;
   for(const eye of appearance?.classicEyes||[])eye.visible=false;
   const A=root.EmberAppearance,look=choice.look||{};
+  const bodyType=root.EmberFaces?.bodyType(rig.group.userData.npc||'hero',look.bodyType)||'male';
+  for(const binding of bindings)if(binding.bodyType!==bodyType){
+   const polish=root.EmberCharacterArt,legacy=polish?polish.kit(T).geometry(binding.source,binding.profile,bodyType):binding.source.geometry;
+   binding.mesh.geometry=root.EmberHeroModel?.available?root.EmberHeroModel.kit(T).geometry(binding.source,legacy,binding.profile,bodyType):legacy;
+   bindMaterial(binding);binding.bodyType=bodyType;
+  }
+  rig.group.userData.bodyType=bodyType;
+  if(root.EmberHeroModel?.available&&!rig.group.userData.npc)root.EmberMalePortrait?.kit(T).hairstyle(appearance,look);
   for(const [id,variant] of variants){
    variant.visible=id===choice.id;
    variant.traverse(mesh=>{
@@ -60,14 +74,17 @@ function attach(T,rig,flame,appearance){
     if(!skeletons.has(source.skeleton))skeletons.set(source.skeleton,new T.Skeleton(bones,source.skeleton.boneInverses.map(m=>m.clone())));
     const skeleton=skeletons.get(source.skeleton);
     const profile=rig.group.userData.npc||'hero',polish=root.EmberCharacterArt;
-    let geometry=polish?polish.kit(T).geometry(source,profile):source.geometry;
+    const bodyType=root.EmberFaces?.bodyType(profile,choice.look.bodyType)||'male';
+    let geometry=polish?polish.kit(T).geometry(source,profile,bodyType):source.geometry;
     const anatomical=!!root.EmberHeroModel?.available;
-    if(anatomical)geometry=root.EmberHeroModel.kit(T).geometry(source,geometry,profile);
+    if(anatomical)geometry=root.EmberHeroModel.kit(T).geometry(source,geometry,profile,bodyType);
     const mesh=new T.SkinnedMesh(geometry,source.material.clone());
     polish?.finishMaterial(mesh.material);
     if(anatomical)root.EmberHeroModel.kit(T).material(mesh.material);
     if(profile!=='hero'&&id==='classic'&&mesh.material.name==='metal')mesh.visible=false;
     mesh.name=source.name;mesh.castShadow=true;mesh.frustumCulled=false;
+    const binding={mesh,source,profile,bodyType,originalMaterial:mesh.material};
+    bindMaterial(binding);bindings.push(binding);
     mesh.bind(skeleton,new T.Matrix4());variant.add(mesh);
    });
    if(!variant.children.length)throw new Error('Character has no skinned geometry: '+id);
