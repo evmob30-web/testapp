@@ -35,6 +35,7 @@ async function runOffline(browser,errors){
  }finally{await page.close();}
 }
 async function run(browser,errors){
+ if(process.argv.includes('--phone-only'))return runPhone(browser,errors);
  await runOffline(browser,errors);
  const page=await browser.newPage({viewport:{width:1280,height:800}});watch(page,errors);await driver.observe(page,null);await observePreview(page);
  try{
@@ -89,7 +90,10 @@ async function run(browser,errors){
   }finally{await npc.close();}
  }
  console.log('Character art: Elin, Bram, Mira, Tovin, Rowan and Lyra in their real dialogue camera passed');
- const context=await browser.newContext({...devices['Pixel 7'],viewport:{width:915,height:412},screen:{width:915,height:412},isMobile:true,hasTouch:true}),phone=await context.newPage();watch(phone,errors);await driver.observe(phone,null);
+ await runPhone(browser,errors);
+}
+async function runPhone(browser,errors){
+ const context=await browser.newContext({...devices['Pixel 7'],viewport:{width:915,height:412},screen:{width:915,height:412},isMobile:true,hasTouch:true}),phone=await context.newPage();watch(phone,errors);await driver.observe(phone,null);await observePreview(phone);
  try{
   await phone.goto(url(),{waitUntil:'load'});await driver.advance(phone,1);const input=await driver.fingers(phone);await input.element('play');await input.element('character-create-0');await input.element('class-mage');await phone.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');await phone.locator('#appearance-eyeColor').selectOption('blue');await input.element('creator-portrait');await driver.advance(phone,2);
   await checkPortrait(phone,'male');
