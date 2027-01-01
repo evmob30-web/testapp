@@ -14,6 +14,26 @@ const thornBalanceBrowser=require('./browser-thorn-balance.cjs');
 const starterArmorBrowser=require('./browser-starter-armor.cjs');
 const environmentBrowser=require('./browser-environment.cjs');
 const characterArtBrowser=require('./browser-character-art.cjs');
+// The normal local invocation still runs every check. CI assigns these
+// independent pages to different runners to keep software WebGL within budget.
+async function checkAdventure(browser,errors){
+ await questLootBrowser.run(browser,errors);
+ await terrainBrowser.run(browser,errors);
+ await wolfBrowser.run(browser,errors);
+ await markerBrowser.run(browser,errors);
+ await mageTrainingBrowser.run(browser,errors);
+ await arcaneTrialBrowser.run(browser,errors);
+ await polishBrowser.run(browser,errors);
+ await questGuideBrowser.run(browser,errors);
+}
+async function checkControls(browser,errors){
+ await mobileBrowser.run(browser,errors);
+ await mobileProfilesBrowser.run(browser,errors);
+ await scalingRewardsBrowser.run(browser,errors);
+ await thornBalanceBrowser.run(browser,errors);
+ await starterArmorBrowser.run(browser,errors);
+ await characterArtBrowser.run(browser,errors);
+}
 async function currentState(page){return page.evaluate(()=>{const roster=JSON.parse(localStorage.getItem('emberwild-characters-v1'));return roster?.slots[roster.active]?.state;});}
 async function continueHero(page,index=0){await page.locator('#play').click();await page.locator('#character-play-'+index).click();}
 async function observeForest(page){await page.addInitScript(()=>{
@@ -95,6 +115,18 @@ async function checkGrove(browser,errors){
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.EMBERWILD_CHROMIUM_PATH?{executablePath:process.env.EMBERWILD_CHROMIUM_PATH}:{}),args:['--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--no-sandbox']});
+ const suite=process.argv.find(arg=>arg.startsWith('--suite='))?.slice(8);
+ if(suite&&suite!=='world'){
+  const errors=[];
+  try{
+   if(suite==='adventure')await checkAdventure(browser,errors);
+   else if(suite==='controls')await checkControls(browser,errors);
+   else throw Error('Unknown browser suite: '+suite);
+   console.log(suite,JSON.stringify({errors}));
+   if(errors.length)process.exitCode=1;
+  }finally{await browser.close();}
+  return;
+ }
  if(process.argv.includes('--characters-only')){const errors=[];try{await characterArtBrowser.run(browser,errors);console.log('Character art',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--environment-only')){const errors=[];try{await environmentBrowser.run(browser,errors);console.log('Environment',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
  if(process.argv.includes('--starter-only')){const errors=[];try{await starterArmorBrowser.run(browser,errors);console.log('Starter armor',JSON.stringify({errors}));if(errors.length)process.exitCode=1;}finally{await browser.close();}return;}
@@ -406,20 +438,10 @@ async function checkGrove(browser,errors){
  await bossPage.reload({waitUntil:'load'});await continueHero(bossPage);if(await bossPage.evaluate(()=>__thornWorld.enemies.find(e=>e.id==='boss').mesh.visible||__thornBoss.dying))errors.push('Boss returned before its saved respawn time');await bossPage.close();console.log('Browser: Doornwachter flow',JSON.stringify({errors}));
 
  await checkGrove(browser,errors);
- await questLootBrowser.run(browser,errors);
- await terrainBrowser.run(browser,errors);
- await wolfBrowser.run(browser,errors);
- await markerBrowser.run(browser,errors);
- await mageTrainingBrowser.run(browser,errors);
- await arcaneTrialBrowser.run(browser,errors);
- await polishBrowser.run(browser,errors);
- await questGuideBrowser.run(browser,errors);
- await mobileBrowser.run(browser,errors);
- await mobileProfilesBrowser.run(browser,errors);
- await scalingRewardsBrowser.run(browser,errors);
- await thornBalanceBrowser.run(browser,errors);
- await starterArmorBrowser.run(browser,errors);
- await characterArtBrowser.run(browser,errors);
+ if(!suite){
+  await checkAdventure(browser,errors);
+  await checkControls(browser,errors);
+ }
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){
  // The embedded assets must also work when index.html is opened directly, without HTTP.
