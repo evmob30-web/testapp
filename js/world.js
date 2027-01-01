@@ -1,4 +1,4 @@
-/* Eigen low-poly landschap en personages; Three.js verzorgt uitsluitend WebGL. */
+/* Drie-dimensionale spelwereld met gedeelde landschapsmodellen. */
 (function(){
 function createWorld(){
 const T=THREE,scene=new T.Scene();scene.background=new T.Color('#c4c6b0');scene.fog=new T.FogExp2('#b1c2af',.0115);const colliders=[],cameraMeshes=[],animated=[],enemies=[],crystals=[],effects=[];
@@ -11,18 +11,18 @@ const cone=(r,h,color,x,y,z,n=7,parent)=>mesh(new T.ConeGeometry(r,h,n),color,x,
 const sphere=(r,color,x,y,z,parent)=>mesh(new T.IcosahedronGeometry(r,0),color,x,y,z,parent);
 scene.add(new T.HemisphereLight('#e4eddb','#344d40',1.55));const sun=new T.DirectionalLight('#ffe0ae',2.2);sun.position.set(-25,48,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-45,right:45,top:55,bottom:-55,near:1,far:125});sun.shadow.bias=-.001;sun.target.position.z=-16;scene.add(sun,sun.target);
 // Colour regions share one surface; overlapping decorative planes caused z-fighting.
-scene.add(EmberTerrain.create(T));
+const terrain=EmberTerrain.create(T);scene.add(terrain);
 environment=EmberEnvironmentArt.create(T,scene,colliders,cameraMeshes);
 let seed=47;const rand=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const tree=(x,z,scale)=>environment.tree(x,z,scale);
 for(let i=0;i<85;i++){let x=(rand()-.5)*95,z=rand()*115-73;if(Math.abs(x)<6||z>10&&Math.abs(x)<19)continue;if(RPG.explorationSpots.some(p=>Math.hypot(x-p.x,z-p.z)<3.2))continue;if(RPG.crystals.some(c=>Math.hypot(x-c.x,z-c.z)<4)||RPG.enemies.some(e=>Math.hypot(x-e.x,z-e.z)<4))continue;const size=.7+rand()*.65;if(globalThis.EmberAdventureData&&[...EmberAdventureData.extraEnemies,...Object.values(EmberAdventureData.npcs),...(EmberAdventureData.trainingClearings||[])].some(p=>Math.hypot(x-p.x,z-p.z)<(p.clearance||3.5)))continue;tree(x,z,size);}
 environment.horizon();environment.village();
 // The existing campfire remains the only local environment light.
-const camp={x:0,z:14};for(let i=0;i<8;i++)sphere(.35,'#73766c',Math.cos(i*Math.PI/4)*1.3,.15,14+Math.sin(i*Math.PI/4)*1.3);const fire=cone(.55,1.7,mat('#ffc875','#ff8e3a'),0,.85,14,5);animated.push({mesh:fire,type:'fire'});const firelight=new T.PointLight('#ffbc74',6,12);firelight.position.set(0,2,14);scene.add(firelight);
+const camp={x:0,z:14};for(let i=0;i<8;i++)sphere(.35,'#73766c',Math.cos(i*Math.PI/4)*1.3,.15,14+Math.sin(i*Math.PI/4)*1.3);const fire=environment.relics.fire(environment.root);fire.position.set(0,.85,14);animated.push({mesh:fire,type:'fire'});const firelight=new T.PointLight('#ffbc74',6,12);firelight.position.set(0,2,14);scene.add(firelight);
 environment.ruin();
 const sigil=mesh(new T.TorusGeometry(1,.12,5,24),mat('#c59fdf','#9962cf'),0,4.5,-57);animated.push({mesh:sigil,type:'sigil'});
 environment.groundcover([...RPG.explorationSpots,...RPG.crystals,...RPG.enemies,...(globalThis.EmberAdventureData?.extraEnemies||[]),...Object.values(globalThis.EmberAdventureData?.npcs||{}),...(globalThis.EmberAdventureData?.trainingClearings||[]),{x:-3,z:17},{x:8,z:19},{x:0,z:22},{x:0,z:14}]);
-environment.finish();
+environment.finish(terrain);
 // Character models. Facing is towards +Z in local coordinates.
 const player=EmberCharacterRig.create(T,{skin:'guardian'});const flameCostume=typeof EmberFlameGuardian!=='undefined'?EmberFlameGuardian.decorate(T,player):{setVisible(){},costumeMeshes:[],animate(){}};const appearance=EmberAppearance.attach(T,player,flameCostume);const armorVisual=EmberEquipment.attach(T,player);const modelAssets=globalThis.EmberModelAssets?.attach(T,player,flameCostume,appearance);const mageView=globalThis.EmberMage?.attach(T,player);player.group.position.set(0,0,22);scene.add(player.group);
 const ornaments=[];for(const side of [-1,1])for(const y of [-.36,-.67]){const thorn=cone(.10,.32,mat('#d5eac0','#6fa87d'),side*.10,y,.12,4,player.joints.weapon_r);thorn.rotation.z=-side*.9;thorn.visible=false;ornaments.push(thorn);}
@@ -34,8 +34,11 @@ for(const e of [...RPG.enemies,...(globalThis.EmberAdventureData?.extraEnemies||
  const warningMesh=mesh(new T.RingGeometry(.1,e.boss?3.8:e.spirit?1.2:1.8,36),new T.MeshBasicMaterial({color:e.spirit?'#bb9eff':'#ff9c68',transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false}),e.x,.07,e.z);
  warningMesh.rotation.x=-Math.PI/2;warningMesh.visible=false;
  enemies.push({...e,visual,mesh:g,warningMesh,hp:e.hp||(e.boss?280:e.spirit?90:65),max:e.hp||(e.boss?280:e.spirit?90:65),attack:1,windup:0,flash:0,homeX:e.x,homeZ:e.z});}
-for(const c of RPG.crystals){const gem=mesh(new T.OctahedronGeometry(.7,0),mat('#a8e9d2','#4cbda8'),c.x,1.5,c.z);crystals.push({...c,mesh:gem});}
-const chest=new T.Group();chest.position.set(24,0,-10);scene.add(chest);box(1.4,.9,1,'#937247',0,.5,0,chest);box(1.5,.12,1.1,'#d8b574',0,.85,0,chest);box(.25,.4,.05,'#edca83',0,.65,.55,chest);
+for(const c of RPG.crystals){const gem=mesh(new T.OctahedronGeometry(.7,0),mat('#a8e9d2','#4cbda8'),c.x,1.5,c.z);
+ const setting=environment.kit.assembly(),band=setting.use('bronze');
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;band.sweep([[0,-.8,0,.052],[.74*Math.cos(a),0,.74*Math.sin(a),.044],[0,.8,0,.052]],'#e0ba75',5);}
+ setting.finish(gem,'Kristalzetting',false);crystals.push({...c,mesh:gem});}
+const chest=new T.Group();chest.position.set(24,0,-10);scene.add(chest);environment.relics.chest(chest);
 const warning=mesh(new T.RingGeometry(.1,4.6,40),new T.MeshBasicMaterial({color:'#f0a167',transparent:true,opacity:.4,side:T.DoubleSide,depthWrite:false}),0,.05,-53);warning.rotation.x=-Math.PI/2;warning.visible=false;
 const lootMeshes=new Map();
 function clearLoot(){
