@@ -117,12 +117,21 @@ function ground(kit,terrain,trees,houses,well){
  const mat=terrain.material;
  mat.vertexColors=false;mat.map=map;mat.needsUpdate=true;
  terrain.userData.coat='Schemervallei';
- return kit.ready.then(ok=>{
+ // Keep the painted surface at every setting. Sample extra relief only on
+ // High. A switch before decoding completes is applied to the finished map.
+ let relief=null,high=false;
+ function setMode(mode){
+  high=mode==='high';
+  const next=high?relief:null;
+  if(mat.bumpMap!==next){mat.bumpMap=next;mat.needsUpdate=true;}
+ }
+ kit.ready.then(ok=>{
   if(!ok)return;
   // Fine detail uses the second set of UVs; the road colour never repeats.
   const detail=kit.tiles.get('moss').clone();
   detail.channel=1;detail.needsUpdate=true;
-  mat.bumpMap=detail;mat.bumpScale=.046;mat.needsUpdate=true;
+  relief=detail;mat.bumpScale=.046;
+  if(high)setMode('high');
   p.save();p.globalAlpha=.35;
   p.beginPath();p.rect(-85,-115,170,190);
   p.moveTo(-2.4,-60);
@@ -136,6 +145,7 @@ function ground(kit,terrain,trees,houses,well){
   p.restore();
   map.needsUpdate=true;
  });
+ return setMode;
 }
 function forest(kit){
  const {T,form,canvas,tau,sequence,texture}=kit,rand=sequence(914);
@@ -164,7 +174,7 @@ function forest(kit){
   return texture(c);
  }
  function foliage(pine){
-  const m=new T.MeshStandardMaterial({map:crownMap(pine),vertexColors:true,side:T.DoubleSide,roughness:1,alphaTest:.37});
+  const m=new T.MeshBasicMaterial({map:crownMap(pine),vertexColors:true,side:T.DoubleSide,alphaTest:.37});
   m.name=pine?'Sparrentakken':'Bladertakken';return m;
  }
  function thicket(){
@@ -202,7 +212,7 @@ function forest(kit){
    const x=.5*Math.cos(i*Math.PI/3),z=.5*Math.sin(i*Math.PI/3);
    f.quad([-x,0,-z],[x,0,z],[x,1,z],[-x,1,-z],'#fbffdb',.45,1.34);
   }
-  const material=new T.MeshStandardMaterial({map:texture(c),side:T.DoubleSide,vertexColors:true,alphaTest:.42,roughness:1});
+  const material=new T.MeshBasicMaterial({map:texture(c),side:T.DoubleSide,vertexColors:true,alphaTest:.42});
   return {geometry:f.geometry(),material};
  }
  function crown(count=12){

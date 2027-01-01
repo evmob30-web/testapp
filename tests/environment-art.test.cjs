@@ -136,3 +136,25 @@ test('the game loads both local material atlases and every modelling module befo
   assert.match(asset,/data:image\/jpeg;base64,\/9j\//);assert.ok(asset.length<950000);
  }
 });
+test('material decoding respects quality changes before and after the atlas is ready',async()=>{
+ const images=[],ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
+ class Image{constructor(){this.naturalWidth=1254;this.naturalHeight=1254;images.push(this);}}
+ const s={Image,EmberLandscapeAtlas:'local',EmberCavernAtlas:'local',document:{createElement:()=>({getContext:()=>ctx})}};
+ vm.createContext(s);vm.runInContext(source('terrain')+code,s);
+ const terrain=s.EmberTerrain.create(T),scene=new T.Scene(),art=s.EmberEnvironmentArt.create(T,scene,[],[]);
+ art.village();art.finish(terrain);
+ const mat=terrain.material;
+ art.setQuality(1,'high');assert.equal(mat.bumpMap,null);
+ assert.equal(images.length,2);
+ for(const img of images.reverse())img.onload();
+ assert.equal(await art.kit.ready,true);assert.equal(art.kit.tiles.size,8);
+ assert.equal(mat.bumpMap.channel,1);
+ const relief=mat.bumpMap,paint=mat.map;
+ assert.equal(relief.image,art.kit.tiles.get('moss').image);
+ assert.equal(art.kit.material('bark').map,art.kit.tiles.get('bark'));
+ for(const mode of ['auto','low','balanced']){
+  art.setQuality(mode==='low'?.4:.8,mode);
+  assert.equal(mat.map,paint);assert.equal(mat.bumpMap,null);
+ }
+ art.setQuality(1,'high');assert.equal(mat.bumpMap,relief);
+});

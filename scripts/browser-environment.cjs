@@ -34,7 +34,7 @@ async function run(browser,errors){
    if(a.stats.batches>37||a.stats.triangles>130000||a.stats.houses.length!==3||a.stats.trees!==53)throw Error('Scenery draw budget exceeded: '+JSON.stringify(a.stats));
    const terrain=w.scene.getObjectByName('ValleyTerrain');
    if(terrain?.geometry.name!=='PartitionedValleyTerrain'||terrain.material.map?.name!=='Schemervallei'||terrain.material.polygonOffset||terrain.material.transparent||!terrain.material.depthWrite)throw Error('Lost the single painted terrain surface');
-   if(terrain.material.bumpMap?.channel!==1||!terrain.geometry.attributes.uv1)throw Error('Missing grain UVs');
+   if(terrain.material.bumpMap||!terrain.geometry.attributes.uv1)throw Error('Unexpected relief cost in automatic mode');
    for(const name of ['wood','stone','roof','moss','portal','cliff','slab','bark']){
     const map=a.kit.material(name).map;
     if(!map||map.image.width!==512||map!==a.kit.tiles.get(name))throw Error('Missing shared tile: '+name);
@@ -98,7 +98,10 @@ async function run(browser,errors){
   if(!low.root||low.smoke||low.detail.length<3||low.detail.some(m=>!m.visible||m.count<=0||m.count>=m.full))throw Error('Mobile low quality must retain a reduced groundcover subset');
   await input.element('settings-close-top');await input.element('play');await driver.advance(phone,2);await phone.screenshot({path:'/tmp/emberwild-environment-phone-low.png'});
   await input.element('pause');await input.element('settings-open');
+  await phone.locator('#quality-mode').selectOption('high');await driver.advance(phone,2);
+  if(await phone.evaluate(()=>__mobileWorld.scene.getObjectByName('ValleyTerrain').material.bumpMap?.channel!==1))throw Error('High quality relief not applied');
   await phone.locator('#quality-mode').selectOption('auto');await input.element('settings-close-top');await input.element('play');await driver.advance(phone,2);await phone.screenshot({path:'/tmp/emberwild-environment-phone.png'});
+  if(await phone.evaluate(()=>!!__mobileWorld.scene.getObjectByName('ValleyTerrain').material.bumpMap))throw Error('Switching back to auto kept the relief pass');
   console.log('Environment: phone touch detection, native multitouch camera/joystick, NPC marker tap/approach/dialogue, low/auto quality passed');
  }catch(error){await phone.screenshot({path:'/tmp/emberwild-environment-phone-failure.png'}).catch(()=>{});throw error;}finally{await context.close();}
 }

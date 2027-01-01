@@ -3,7 +3,7 @@
 function createWorld(){
 const T=THREE,scene=new T.Scene();scene.background=new T.Color('#c4c6b0');scene.fog=new T.FogExp2('#b1c2af',.0115);const colliders=[],cameraMeshes=[],animated=[],enemies=[],crystals=[],effects=[];
 let effectsQuality=1,environment=null;
-function setEffectsQuality(value){effectsQuality=Number.isFinite(value)?Math.max(.3,Math.min(1,value)):1;environment?.setQuality(effectsQuality);}
+function setEffectsQuality(value,mode){effectsQuality=Number.isFinite(value)?Math.max(.3,Math.min(1,value)):1;environment?.setQuality(effectsQuality,mode);}
 const mats={};function mat(color,emissive){const key=color+emissive;return mats[key]??=new T.MeshStandardMaterial({color,roughness:.95,flatShading:true,emissive:emissive||0,emissiveIntensity:emissive?.8:0});}
 function mesh(geo,color,x,y,z,parent=scene){const m=new T.Mesh(geo,typeof color==='string'?mat(color):color);m.position.set(x,y,z);parent.add(m);m.receiveShadow=true;return m;}
 const box=(w,h,d,color,x,y,z,parent)=>mesh(new T.BoxGeometry(w,h,d),color,x,y,z,parent);

@@ -13,7 +13,7 @@ function create(renderer,world,doc,env=root){
  function apply(info=context){context=info;const p=profile(mode,info),key=JSON.stringify(p);$('quality-mode').value=mode;$('quality-description').textContent=p.description;if(key===last)return p;last=key;
   renderer.setPixelRatio(p.ratio);const changed=renderer.shadowMap.enabled!==p.shadows;renderer.shadowMap.enabled=p.shadows;
   const sun=world.scene.children.find(n=>n.isDirectionalLight&&n.castShadow);if(sun&&sun.shadow.mapSize.x!==p.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(p.shadowSize,p.shadowSize);sun.shadow.needsUpdate=true;}
-  if(changed)world.scene.traverse(n=>{for(const m of (Array.isArray(n.material)?n.material:n.material?[n.material]:[]))m.needsUpdate=true;});world.setEffectsQuality?.(p.effects);return p;
+  if(changed)world.scene.traverse(n=>{for(const m of (Array.isArray(n.material)?n.material:n.material?[n.material]:[]))m.needsUpdate=true;});world.setEffectsQuality?.(p.effects,p.mode);return p;
  }
  function set(value){mode=own(descriptions,value)?value:'auto';try{env.localStorage?.setItem(storageKey,JSON.stringify({version:1,mode}));}catch(_){}return apply();}
  return {apply,set,get mode(){return mode;}};

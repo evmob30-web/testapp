@@ -120,7 +120,11 @@ async function checkGrove(browser,errors){
    Object.defineProperty(window,'EmberModelAssets',{value:api,writable:true,configurable:true});
   }});
  });
- const errors=[];await observeForest(page);
+ const errors=[];
+ // Exercise both areas early so that the normal screenshots remain available
+ // even on runners where a longer, unrelated combat scenario times out.
+ if(!process.argv.includes('--preview-only'))await environmentBrowser.run(browser,errors);
+ await observeForest(page);
  page.on('pageerror',e=>errors.push(e.stack||e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.goto(process.env.EMBERWILD_BASE_URL||'http://127.0.0.1:8765/',{waitUntil:'load'});
@@ -350,9 +354,22 @@ async function checkGrove(browser,errors){
  }
  await migrated.evaluate(()=>sessionStorage.removeItem('npc-camera-fixture'));
  await migrated.addInitScript(()=>{if(sessionStorage.getItem('wolf-fixture'))return;const raw=localStorage.getItem('emberwild-characters-v1');if(!raw)return;const roster=JSON.parse(raw),state=roster.slots[0].state;state.x=-13;state.z=-4;state.quest=1;localStorage.setItem('emberwild-characters-v1',JSON.stringify(roster));sessionStorage.setItem('wolf-fixture','1');});
- await migrated.reload({waitUntil:'load'});await continueHero(migrated);
- await migrated.waitForFunction(()=>window.__wolves?.[0]?.motion.warning>.4,null,{timeout:30000});await migrated.screenshot({path:'/tmp/emberwild-wolf-warning.png'});
- await migrated.waitForFunction(()=>window.__wolves?.[0]?.motion.strike>.2,null,{timeout:30000});
+ // Check both brief poses in simulation time, independent of how fast
+ // SwiftShader can draw a frame. Use the same game loop as the grove tests.
+ await mobileBrowser.observe(migrated,null);
+ await migrated.reload({waitUntil:'load'});await mobileBrowser.advance(migrated,1);await continueHero(migrated);
+ async function wolfPose(pose,threshold,maxFrames){
+  await migrated.evaluate(({pose,threshold,maxFrames})=>{
+   for(let i=0;i<maxFrames;i++){
+    __advance(1,false);
+    if(window.__wolves?.[0]?.motion[pose]>threshold){__advance(1);return;}
+   }
+   const e=__mobileWorld.enemies.find(enemy=>enemy.id==='w1');
+   throw Error('Missing wolf '+pose+' after '+maxFrames+' ticks: '+JSON.stringify({visible:e.mesh.visible,attack:e.attack,telegraph:e.telegraph,hp:e.hp,position:e.mesh.position.toArray()}));
+  },{pose,threshold,maxFrames});
+ }
+ await wolfPose('warning',.4,90);await migrated.screenshot({path:'/tmp/emberwild-wolf-warning.png'});
+ await wolfPose('strike',.2,24);
  await migrated.keyboard.press('Escape');await migrated.locator('#new').click();await migrated.locator('#character-delete-0').click();await migrated.locator('#character-delete-accept').click();await migrated.reload({waitUntil:'load'});await migrated.locator('#play').click();
  if(await migrated.locator('[id^="character-play-"]').count()!==0||await migrated.locator('[id^="character-create-"]').count()!==3)errors.push('Deleted legacy hero was imported again');
  await migrated.close();console.log('Browser: migration/NPC flow',JSON.stringify({errors}));
@@ -397,7 +414,6 @@ async function checkGrove(browser,errors){
  await scalingRewardsBrowser.run(browser,errors);
  await thornBalanceBrowser.run(browser,errors);
  await starterArmorBrowser.run(browser,errors);
- await environmentBrowser.run(browser,errors);
  await characterArtBrowser.run(browser,errors);
  console.log('HTTP game flow completed',JSON.stringify({errors}));
  if(!process.argv.includes('--http-only')){

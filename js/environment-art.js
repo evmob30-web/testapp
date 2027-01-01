@@ -29,7 +29,10 @@ function create(T,scene,colliders,cameraMeshes){
  function material(surface){
   if(materials[surface])return materials[surface];
   const atlas=['wood','stone','roof','bark'].includes(surface);
-  const m=new T.MeshStandardMaterial({color:0xffffff,flatShading:!atlas,roughness:surface==='metal'?.6:1,metalness:surface==='metal'?.35:0});
+  // Blade and cliff colour ramps are baked. The crown cores and solid
+  // structures receive the sunlight, without relighting every cutout.
+  const m=surface==='metal'?new T.MeshStandardMaterial({flatShading:true,roughness:.6,metalness:.35}):
+   ['grass','ridge'].includes(surface)?new T.MeshBasicMaterial():new T.MeshLambertMaterial({flatShading:!atlas});
   if(atlas){
    const base=kit.material(surface);
    const apply=()=>{if(base.map){m.map=base.map;m.color.copy(base.color);m.needsUpdate=true;}};
@@ -37,7 +40,7 @@ function create(T,scene,colliders,cameraMeshes){
   }
   if(surface==='glow'){m.emissive=new T.Color('#ffb655');m.emissiveIntensity=.65;}
   if(['grass','bark','ridge'].includes(surface)){
-   m.vertexColors=true;m.side=T.DoubleSide;m.flatShading=false;
+   m.vertexColors=true;m.side=T.DoubleSide;
   }
   materials[surface]=m;return m;
  }
@@ -252,7 +255,7 @@ function create(T,scene,colliders,cameraMeshes){
   for(let i=0;i<positions.count;i++){color.copy(bottom).lerp(top,Math.max(0,Math.min(1,positions.getY(i)/80)));colors.push(color.r,color.g,color.b);}
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));const sky=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,depthWrite:false,fog:false}));sky.name='LindehaardSky';sky.position.set(0,0,-20);sky.renderOrder=-10;root.add(sky);
  }
- const detailMeshes=[],variants=[];let smoke=null;
+ const detailMeshes=[],variants=[];let smoke=null,groundMode=null;
  function update(time){
   if(!root.visible||!smoke?.visible)return;
   for(let i=0;i<chimneys.length*6;i++){
@@ -262,7 +265,7 @@ function create(T,scene,colliders,cameraMeshes){
   smoke.instanceMatrix.needsUpdate=true;
  }
  function finish(terrain){
-  if(terrain)EmberValleyArt.ground(kit,terrain,trees,stats.houses,stats.well);
+  if(terrain)groundMode=EmberValleyArt.ground(kit,terrain,trees,stats.houses,stats.well);
   for(const node of [town.finish(root),relics.finish(root)]){
    stats.batches+=node.userData.budget.batches;stats.triangles+=node.userData.budget.triangles;
   }
@@ -276,7 +279,7 @@ function create(T,scene,colliders,cameraMeshes){
    m.userData.fullCount=m.count;
    const low=woods.low[key.split('/')[0]];
    if(low)variants.push({mesh:m,full:b.geometry,low});
-   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.receiveShadow=true;m.castShadow=!b.detail&&!['spray','needles','ridge','fir'].includes(key.split('/')[0]);
+   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.receiveShadow=!m.material.isMeshBasicMaterial;m.castShadow=!b.detail&&!['spray','needles','ridge','fir'].includes(key.split('/')[0]);
    // Solid treetops cast shadows; individual leaf cutouts do not need a second pass.
    m.computeBoundingSphere();root.add(m);if(b.detail)detailMeshes.push(m);
    stats.batches++;stats.instances+=m.count;stats.triangles+=(b.geometry.index?b.geometry.index.count:b.geometry.attributes.position.count)/3*m.count;
@@ -284,7 +287,8 @@ function create(T,scene,colliders,cameraMeshes){
   smoke=new T.InstancedMesh(geometries.crownProxy,new T.MeshBasicMaterial({color:'#e4ddc9',transparent:true,opacity:.07,depthWrite:false}),chimneys.length*6);smoke.name='ChimneySmoke';smoke.instanceMatrix.setUsage(T.DynamicDrawUsage);smoke.frustumCulled=false;root.add(smoke);detailMeshes.push(smoke);update(0);
   batches.clear();return stats;
  }
- function setQuality(value){
+ function setQuality(value,mode){
+  groundMode?.(mode);
   const reduced=value<.6;
   for(const entry of variants)entry.mesh.geometry=reduced?entry.low:entry.full;
   for(const m of detailMeshes){

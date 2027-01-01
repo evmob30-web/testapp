@@ -17,7 +17,7 @@ function kit(T){
   const c=document.createElement('canvas');c.width=c.height=size;return c;
  }
  function texture(c,repeat=false){
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=1;
   if(repeat)map.wrapS=map.wrapT=T.RepeatWrapping;
   return map;
  }
@@ -55,8 +55,9 @@ function kit(T){
  function material(name){
   if(materials.has(name))return materials.get(name);
   const metal=name==='bronze',unlit=name==='light';
-  const m=unlit?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):
-   new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:metal?.49:.92,metalness:metal?.38:0});
+  const opts={vertexColors:true,side:T.DoubleSide};
+  const m=unlit?new T.MeshBasicMaterial(opts):metal?
+   new T.MeshStandardMaterial({...opts,roughness:.49,metalness:.38}):new T.MeshLambertMaterial(opts);
   if(name==='portal'){m.emissive.set('#54bfb9');m.emissiveIntensity=.9;}
   m.name='Landschap/'+name;materials.set(name,m);applyMap(name,m);return m;
  }
