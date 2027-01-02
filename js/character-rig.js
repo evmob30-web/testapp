@@ -98,7 +98,11 @@ function create(T, options={}){
   const poseBase={chest:new T.Euler(),head:new T.Euler(),arms:{l:[],r:[]}};
   function resetUpperPose(){chest.rotation.copy(poseBase.chest);head.rotation.copy(poseBase.head);chest.updateMatrixWorld(true);}
   function resetArmPose(side){const c=side==='l'?armL:armR;[c.upper,c.lower,c.end].forEach((bone,i)=>{const q=poseBase.arms[side][i];if(q)bone.quaternion.copy(q);});c.upper.updateMatrixWorld(true);}
-  const feet=[{side:-1,chain:legL,anchor:new T.Vector3(),target:new T.Vector3(),takeoff:new T.Vector3(),landing:new T.Vector3(),stance:null,offset:0,contact:true},{side:1,chain:legR,anchor:new T.Vector3(),target:new T.Vector3(),takeoff:new T.Vector3(),landing:new T.Vector3(),stance:null,offset:0,contact:true}];
+  const feet=[legL,legR].map((chain,index)=>({
+    side:index?1:-1,chain,anchor:new T.Vector3(),target:new T.Vector3(),
+    facing:new T.Quaternion(),pitch:0,stance:false,contact:true
+  }));
+  const heading=new T.Vector3(),direction=new T.Vector3(),travel=new T.Vector3(),facingInverse=new T.Quaternion();
   const rootPosition=new T.Vector3(),previousPosition=new T.Vector3(),velocity=new T.Vector3(),localTarget=new T.Vector3(),worldTarget=new T.Vector3(),poleTarget=new T.Vector3(),footQ=new T.Quaternion(),groupQ=new T.Quaternion(),pitchQ=new T.Quaternion();
   const footPitchAxis=new T.Vector3(1,0,0);
   let locomotion=0,runBlend=0,gaitPhase=.25,previousTime=null,previousYaw=0,initialized=false,wasMoving=false,wasRolling=false;
@@ -106,7 +110,12 @@ function create(T, options={}){
   function resetMotion(){initialized=false;locomotion=0;runBlend=0;gaitPhase=.25;previousTime=null;wasMoving=false;wasRolling=false;for(const f of feet)f.stance=null;}
   function restFeet(){
     group.updateWorldMatrix(true,false);
-    for(const f of feet){f.target.set(f.side*.24,-.02,.08).applyMatrix4(group.matrixWorld);f.anchor.copy(f.target);f.stance=null;f.contact=true;}
+    for(const f of feet){f.target.set(f.side*.24,-.02,.08).applyMatrix4(group.matrixWorld);f.anchor.copy(f.target);f.facing.copy(groupQ);f.pitch=0;f.stance=false;f.contact=true;}
+  }
+  // The heel, flat sole and toe are at different distances from the
+  // ankle. Respect both edges even while a lifted foot settles to idle.
+  function soleLift(sine,cosine){
+    return Math.max((sine>0?.277:-.181)*sine+.02*(1-cosine),(sine>0?.321:-.199)*sine+.02-.024*cosine);
   }
   function animate(time,moving,attacking,options={}){
     const dt=Number.isFinite(options.dt)?clamp(options.dt,0,.05):previousTime===null?1/60:clamp(time-previousTime,1/240,.05);previousTime=time;
@@ -121,22 +130,49 @@ function create(T, options={}){
     const measured=options.worldMotion?Math.hypot(velocity.x,velocity.z):(moving?(options.running?7.5:5):0);
     const active=!!moving&&!rolling&&measured>.04;
     const blend=1-Math.exp(-dt*14);locomotion=mix(locomotion,active?1:0,blend);runBlend=mix(runBlend,active&&options.running&&measured>6.25?1:0,1-Math.exp(-dt*9));
-    const cycle=2.6+runBlend*.7,frequency=Math.min(3.1,measured/cycle);
-    if(active&&!wasMoving){gaitPhase=.25;for(const f of feet)f.stance=null;}
-    if(active)gaitPhase=(gaitPhase+frequency*dt)%1;wasMoving=active;
-    const breath=Math.sin(time*2.15),gait=Math.sin(gaitPhase*Math.PI*2),stepBob=Math.cos(gaitPhase*Math.PI*4);
-    const drop=.025+locomotion*(.17+runBlend*.12);
+    // A stride is two steps. The phase follows actual displacement so a
+    // blocked player stands still and a side step can keep the bow aimed.
+    const run=runBlend,world=!!options.worldMotion;
+    if(active){
+      if(world){
+        heading.set(velocity.x,0,velocity.z).normalize();
+        if(wasMoving&&!teleported)direction.lerp(heading,1-Math.exp(-dt*17));
+        else direction.copy(heading);
+      }
+      else direction.set(0,0,1).applyQuaternion(groupQ);
+    }
+    travel.copy(direction).applyQuaternion(facingInverse.copy(groupQ).invert());
+    const forward=travel.z,lateral=travel.x;
+    const stride=(2.18+.96*smooth((measured-1)/4)+.74*run)*(1-.18*Math.abs(lateral));
+    const frequency=Math.min(2.45,measured/stride);
+    if(active&&!wasMoving){gaitPhase=.185;for(const f of feet)f.stance=false;}
+    if(active)gaitPhase=(gaitPhase+frequency*dt)%1;
+    wasMoving=active;
+    const breath=Math.sin(time*2.15),phaseAngle=gaitPhase*Math.PI*2;
+    const gait=Math.cos(phaseAngle+.19),support=Math.sin(phaseAngle+.28);
+    const stepBob=Math.cos(phaseAngle*2-2.14+run*1.7);
+    const along=gait*locomotion*forward,weight=support*locomotion;
+    const drop=.025+locomotion*(.073+.032*run-(.047+.021*run)*stepBob);
     model.rotation.x=rolling?smooth(rollProgress)*Math.PI*2:0;
     model.position.y=1.2+(rolling?Math.sin(rollProgress*Math.PI)*.24:0);
-    hips.position.set(0,.30-drop+locomotion*.018*stepBob+.003*breath,locomotion*.025);
-    hips.rotation.set(0,locomotion*gait*.025,locomotion*gait*.023+.003*breath);
-    spine.rotation.set(.012*breath+locomotion*(.055+runBlend*.075),0,0);
-    chest.rotation.set(0,-locomotion*gait*.045,-locomotion*gait*.017);
-    neck.rotation.set(0,0,0);head.rotation.set(-spine.rotation.x*.7,.014*Math.sin(time*.8),0);
+    // Transfer weight over the supporting shoe, counter-rotate the chest,
+    // and let the neck stabilize the gaze as the pelvis turns.
+    hips.position.set(-weight*(.038-.016*run),.30-drop+.003*breath,.025*locomotion);
+    hips.rotation.set(0,along*.103,-weight*.032+.003*breath);
+    spine.rotation.set(.012*breath+locomotion*(.063+.112*run),-along*.065,weight*.021-lateral*locomotion*.041);
+    chest.rotation.set(.011*locomotion*stepBob,-along*(.122+.045*run),weight*.034);
+    neck.rotation.set(0,along*.029,0);
+    head.rotation.set(-spine.rotation.x*.79,along*(.048+.036*run)+.014*Math.sin(time*.8),-weight*.018);
     if(body.userData.restY===undefined)body.userData.restY=body.scale.y;body.scale.y=body.userData.restY*(1+.009*breath);
-    leftArm.rotation.set(.025+gait*locomotion*(.27+runBlend*.16),0,-.025);
-    arm.rotation.set(.025-gait*locomotion*(.27+runBlend*.16),0,.025);
-    elbowL.rotation.set(-.14-runBlend*.35,0,0);elbowR.rotation.set(-.16-runBlend*.35,0,0);
+    // The hand opposite the advancing knee comes forward. The elbows
+    // bend on the upswing and the sword hand has a smaller travel arc.
+    const swing=locomotion*(forward*gait+.32*lateral*support);
+    const lift=.026+locomotion*(.081+.12*run),bend=.138+locomotion*(.18+.52*run);
+    const spread=.064+locomotion*(.032+run*.04);
+    leftArm.rotation.set(lift+swing*(.333+.136*run),0,-spread);
+    arm.rotation.set(lift-swing*((options.weapon||'sword')==='sword'?.242+.093*run:.333+.136*run),0,spread);
+    elbowL.rotation.set(-bend+.104*swing,0,.022);
+    elbowR.rotation.set(-bend-.104*swing-.018,0,-.022);
     // Thumbs face forward and palms face the thighs in a relaxed stance.
     handL.rotation.set(0,Math.PI/2,0);handR.rotation.set(0,-Math.PI/2,0);joints.back.scale.set(1,1,1);
     const weapon=options.weapon||'sword';
@@ -153,7 +189,7 @@ function create(T, options={}){
       const windup=step===1?[-1.05,-.20,.65,-.75,-.18]:step===2?[-.90,.35,-.60,-.75,.25]:[-1.50,0,.04,-.75,-.08];
       const strike=step===1?[-.35,.15,-.35,-.30,.18]:step===2?[-.25,-.2,.50,-.35,-.18]:[-.40,0,.10,-.25,.08];
       const follow=step===1?[.18,.25,-.40,-.12,.28]:step===2?[.10,-.35,.40,-.18,-.25]:[.12,0,.12,-.20,.05];
-      const base=[arm.rotation.x,0,.025,elbowR.rotation.x,chest.rotation.y];let a,b,t;
+      const base=[arm.rotation.x,0,arm.rotation.z,elbowR.rotation.x,chest.rotation.y];let a,b,t;
       if(p<.23){a=base;b=windup;t=smooth(p/.23);}else if(p<impact){a=windup;b=strike;t=smooth((p-.23)/(impact-.23));}else if(p<.72){a=strike;b=follow;t=smooth((p-impact)/(.72-impact));}else{a=follow;b=base;t=smooth((p-.72)/.28);}
       arm.rotation.set(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t));elbowR.rotation.x=mix(a[3],b[3],t);chest.rotation.y=mix(a[4],b[4],t);
       const weight=Math.sin(p*Math.PI);leftArm.rotation.x-=weight*.4;elbowL.rotation.x-=weight*.5;chest.rotation.x+=(step===3?.11:.035)*weight;motion.strikeWeight=weight;
@@ -165,45 +201,96 @@ function create(T, options={}){
       leftArm.rotation.set(-1.4*tuck,0,-.17-.22*tuck);arm.rotation.set(-1.4*tuck,0,.17+.22*tuck);elbowL.rotation.x=elbowR.rotation.x=-1.2*tuck;joints.back.scale.y=1-.45*tuck;
       group.updateMatrixWorld(true);
       // Keep the curled body above the floor throughout a full forward tumble.
-      let lowest=Infinity;for(const [bone,radius] of [[head,.32],[chest,.42],[hips,.31],[kneeL,.17],[kneeR,.17],[footL,.23],[footR,.23],[handL,.13],[handR,.13]]){bone.getWorldPosition(worldTarget);lowest=Math.min(lowest,worldTarget.y-radius);}
-      model.position.y+=Math.max(0,rootPosition.y-.095-lowest);model.updateMatrixWorld(true);wasRolling=true;
+      const fitted=group.userData.fittedBody;
+      let lowest=Infinity;
+      for(const [bone,radius] of [[head,.32],[chest,.42],[hips,.31],[kneeL,.17],[kneeR,.17],[handL,.13],[handR,.13]]){
+        bone.getWorldPosition(worldTarget);lowest=Math.min(lowest,worldTarget.y-radius);
+      }
+      for(const foot of [footL,footR]){
+        if(fitted){
+          for(const z of [-.199,.321]){
+            worldTarget.set(0,.024,z).applyMatrix4(foot.matrixWorld);
+            lowest=Math.min(lowest,worldTarget.y-.094);
+          }
+        }else lowest=Math.min(lowest,foot.getWorldPosition(worldTarget).y-.273);
+      }
+      const clearance=lowest-rootPosition.y;
+      // The short split tabard leaves the back free to tuck closer to
+      // the ground than the long cloak on the original outfit.
+      model.position.y+=Math.max(0,-.095-clearance)-(fitted?Math.max(0,clearance-.192):0);
+      model.updateMatrixWorld(true);wasRolling=true;
       for(const f of feet){f.contact=false;f.stance=null;}
     }else{
       if(wasRolling||teleported){restFeet();wasRolling=false;}
       group.updateMatrixWorld(true);
+      const ground=rootPosition.y-.02;
+      const flatStart=.074-.021*run,flatEnd=.326-.093*run,toeOff=.492-.142*run-.049*Math.abs(lateral)*(1-run);
+      const lead=stride*(.20-.045*run+.039*Math.abs(lateral)),width=.24-locomotion*(.083-.065*Math.abs(lateral));
       for(const f of feet){
-        const phase=(gaitPhase+(f.side>0?.5:0))%1,stance=phase<.5,halfStep=cycle*.25*locomotion,ground=rootPosition.y-.02;
-        if(locomotion<.035||!active&&locomotion<.30){
-          localTarget.set(f.side*.24,-.02,.08).applyMatrix4(group.matrixWorld);f.target.lerp(localTarget,1-Math.exp(-dt*14));f.target.y=mix(f.target.y,ground,1-Math.exp(-dt*20));f.stance=null;f.contact=Math.abs(f.target.y-ground)<.015;
-        }else if(!options.worldMotion){
-          const t=stance?phase/.5:(phase-.5)/.5;
-          localTarget.set(f.side*.24,-.02+(stance?0:Math.sin(t*Math.PI)*(.15+.12*runBlend)*locomotion),.08+halfStep*(stance?1-2*t:-1+2*smooth(t)));
-          f.target.copy(localTarget).applyMatrix4(group.matrixWorld);f.contact=stance;f.stance=stance;
-        }else if(stance){
-          if(f.stance!==true)f.anchor.copy(f.stance===false?f.landing:f.target);f.target.copy(f.anchor);f.target.y=ground;f.contact=true;f.stance=true;
-        }else{
-          const raw=(phase-.5)/.5;
-          if(f.stance!==false){f.takeoff.copy(f.target);f.offset=raw;f.stance=false;}
-          const t=clamp((raw-f.offset)/Math.max(.01,1-f.offset));
-          localTarget.set(f.side*.24,-.02,.08).applyMatrix4(group.matrixWorld);localTarget.addScaledVector(velocity,halfStep/Math.max(.1,measured));
-          const remaining=(1-phase)/Math.max(.1,frequency);localTarget.addScaledVector(velocity,remaining);
-          f.landing.copy(localTarget);f.target.lerpVectors(f.takeoff,f.landing,smooth(t));f.target.y=ground+Math.sin(t*Math.PI)*(.15+.12*runBlend)*locomotion;f.contact=false;
+        if(!active){
+          // Settle from the last solved position instead of replaying the
+          // remaining stride after input has stopped.
+          localTarget.set(f.side*.24,-.02,.08).applyMatrix4(group.matrixWorld);
+          f.target.lerp(localTarget,blend);
+          f.facing.slerp(groupQ,blend);f.pitch*=1-blend;f.stance=false;
+          f.target.y=Math.max(f.target.y,ground+soleLift(Math.sin(f.pitch),Math.cos(f.pitch)));
+          f.contact=f.target.distanceToSquared(localTarget)<.0001&&Math.abs(f.pitch)<.02;
+          continue;
         }
-        f.phase=phase;
+        const phase=(gaitPhase+(f.side>0?.5:0))%1;
+        const stance=phase<toeOff,flat=phase>=flatStart&&phase<=flatEnd;
+        const t=clamp((phase-toeOff)/(1-toeOff));
+        // Flat support is anchored in world coordinates. Roll from heel to
+        // toe about the sole, then bring the bent knee past the planted leg.
+        const reach=lead-phase*stride+stride*(smooth(t)+.59*t*t*(1-t)*(1-t)*(1-run));
+        const heel=-.213*forward,push=(.972+.16*run)*forward;
+        const pitch=stance?heel*(1-smooth(phase/flatStart))+push*smooth((phase-flatEnd)/(toeOff-flatEnd)):
+          mix(push,heel,smooth((t-.05)/.72));
+        f.pitch=pitch*locomotion;
+        localTarget.set(f.side*width,-.02,.08*(1-locomotion)+f.side*.128*lateral*locomotion).applyMatrix4(group.matrixWorld);
+        localTarget.addScaledVector(direction,reach*locomotion);
+        if(stance&&world){
+          if(!f.stance){
+            f.anchor.copy(localTarget);f.facing.copy(groupQ);
+          }
+          // Release a stale contact on a hard change of direction. Keeping
+          // the old target here would stretch the knee or drag the pelvis.
+          const stale=f.anchor.distanceToSquared(localTarget)>.12;
+          if(stale){f.anchor.copy(localTarget);f.facing.copy(groupQ);}
+          f.target.copy(f.anchor);f.contact=flat&&!stale;
+        }else{
+          f.target.copy(localTarget);f.facing.copy(groupQ);f.contact=flat;
+        }
+        f.stance=stance;
+        const pivot=f.pitch>0?.321:-.199,sine=Math.sin(f.pitch),cosine=Math.cos(f.pitch);
+        worldTarget.set(0,0,pivot*(1-cosine)-.027*sine).applyQuaternion(f.facing);
+        f.target.add(worldTarget);
+        const lift=soleLift(sine,cosine);
+        const clearance=(.128+.215*run)*Math.sin(Math.PI*t)*locomotion;
+        f.target.y=ground+lift+clearance;
       }
-      // A planted foot may briefly trail farther during acceleration or a turn.
-      // Let the pelvis settle enough to reach it instead of sliding the sole.
+      // Let the pelvis settle slightly over a planted shoe. On a sudden
+      // turn, release a foothold outside leg reach before it can pull the
+      // hips down or cause the solver to lift the ankle off the ground.
       let supportDrop=0;
-      for(const f of feet)if(f.contact){
+      for(const f of feet)if(f.contact||f.stance){
         f.chain.upper.getWorldPosition(worldTarget);
-        const horizontal=Math.hypot(worldTarget.x-f.target.x,worldTarget.z-f.target.z),reach=f.chain.a+f.chain.b-.004;
-        supportDrop=Math.max(supportDrop,worldTarget.y-f.target.y-Math.sqrt(Math.max(.01,reach*reach-horizontal*horizontal)));
+        const dx=f.target.x-worldTarget.x,dz=f.target.z-worldTarget.z;
+        const height=worldTarget.y-f.target.y,reach=f.chain.a+f.chain.b-.004;
+        const extra=height-Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
+        const maxDrop=.024;
+        if(extra>maxDrop){
+          const limit=Math.sqrt(Math.max(0,reach*reach-(height-maxDrop)**2));
+          const scale=limit/Math.max(.001,Math.hypot(dx,dz))-1;
+          f.target.x+=dx*scale;f.target.z+=dz*scale;
+          f.anchor.x+=dx*scale;f.anchor.z+=dz*scale;f.contact=false;
+        }
+        supportDrop=Math.max(supportDrop,Math.min(extra,maxDrop));
       }
-      hips.position.y-=clamp(supportDrop,0,.25);hips.updateMatrixWorld(true);
+      hips.position.y-=supportDrop;hips.updateMatrixWorld(true);
       for(const f of feet){
-        poleTarget.set(f.side*.24,.65,.8).applyMatrix4(group.matrixWorld);
-        const swing=f.phase<.5?0:Math.sin((f.phase-.5)/.5*Math.PI),pitch=f.contact?0:-.18*swing;
-        footQ.copy(groupQ).multiply(pitchQ.setFromAxisAngle(footPitchAxis,pitch));solve(f.chain,f.target,poleTarget,footQ);
+        poleTarget.set(f.side*.313,.65,.92).applyMatrix4(group.matrixWorld);
+        footQ.copy(f.facing).multiply(pitchQ.setFromAxisAngle(footPitchAxis,f.pitch));solve(f.chain,f.target,poleTarget,footQ);
       }
     }
     poseBase.chest.copy(chest.rotation);poseBase.head.copy(head.rotation);

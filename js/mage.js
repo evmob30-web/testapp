@@ -118,6 +118,12 @@ function attach(T,rig){
  function cast(kind='bolt'){nova=kind==='frost'||kind==='barrier';castDuration=nova?.5:.34;castTime=castDuration;}
  const palm=new T.Vector3(),pole=new T.Vector3(),chest=new T.Vector3(),handQ=new T.Quaternion(),yawQ=new T.Quaternion(),tiltQ=new T.Quaternion(),tilt=new T.Euler();
  function update(dt,time,moving=false){
+  if(enabled){
+   const fitted=rig.group.userData.fittedCollar;
+   accents.scale.setScalar(fitted?.67:1);
+   accents.position.set(0,fitted?.051:0,fitted?.113:0);
+   accents.rotation.x=fitted?-.46:0;
+  }
   wardFlash=Math.max(0,wardFlash-dt);wardMat.opacity=.09+Math.sin(time*3)*.015+wardFlash*.55;wardRing.rotation.z=time*.4;wardRingMat.opacity=.5+wardFlash;
   castTime=Math.max(0,castTime-dt);gem.rotation.y=time*.8;orbit.rotation.z=time*.7;
   magic.emissiveIntensity=.9+Math.sin(time*2)*.12+(castTime>0?.6:0);

@@ -51,6 +51,11 @@ function kit(T){
    result.userData.faceProfile={id:profile,bodyType:sex,revision:2};
    cache.set(cacheKey,result);return result;
   }
+  if(root.EmberHeroBody&&root.EmberMalePortrait&&profile==='hero'&&sex==='male'){
+   const costume=root.EmberHeroBody.kit(T).parts('costume');
+   if(role==='crimson')return costume.cape;
+   if(costume[role])return costume[role];
+  }
   if(['skin','fabric','trousers','eye_white','iris','pupil','hair'].includes(role))pieces.push(get(role));
   if(role==='leather'){pieces.push(get('gloves'));if(!town){pieces.push(get('baldric'));if(!flame)pieces.push(get('jacket'));}}
   if(role==='metal'&&flame&&!town)pieces.push(get('jacket'));
