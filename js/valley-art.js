@@ -113,6 +113,7 @@ function ground(kit,terrain,trees,houses,well){
  }
  for(const h of houses)wash(h.x,h.z,5.1,5.75,'#271a13',.98);
  for(const [x,z,r] of [[well.x,well.z,2],[0,14,2.1],[-6,-58,2],[6,-58,2],[-9,-51,2],[9,-51,2]])wash(x,z,r,r,'#201e1c',.9);
+ root.EmberProceduralTextures?.weather(p,'ground');
  const map=texture(land);map.name='Schemervallei';
  const mat=terrain.material;
  mat.vertexColors=false;mat.map=map;mat.needsUpdate=true;

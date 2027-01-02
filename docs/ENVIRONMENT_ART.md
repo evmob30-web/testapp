@@ -14,6 +14,8 @@ Draai de camera met de rechtermuisknop of veeg over de vrije ruimte op een aanra
 
 ## Opbouw en prestaties
 
+Bij het laden mengt `js/procedural-textures.js` houtnerf in balken en schors, en fijne aders in steen, rotsen en grottegels. De grond krijgt brede kleurverschillen en fijnere korrel op dezelfde beschilderde kaart. De vaste ruispatronen worden direct in de bestaande texturen verwerkt. Het terrein houdt één grondoppervlak en de bestaande instelling voor extra reliëf bij hoge beeldkwaliteit.
+
 | Bestand | Functie |
 | --- | --- |
 | `js/landscape-kit.js` | Bouwt geïndexeerde vormen, taps toelopende profielen en materiaalbuffers bij het laden. |

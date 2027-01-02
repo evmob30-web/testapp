@@ -147,11 +147,15 @@ function create(T){
   return out;
  }
  function swordBlade(){
-  const p=[],ix=[];
+  const p=[],uv=[],ix=[];
   const rings=[[.51,.064],[.34,.08],[-.31,.058],[-.51,.001]];
-  for(const [y,w]of rings)p.push(-w,y,0,0,y,.027,w,y,0,0,y,-.027);
+  for(const [y,w]of rings){
+   p.push(-w,y,0,0,y,.027,w,y,0,0,y,-.027);
+   const v=(y+.51)/1.02;
+   uv.push(0,v,.5,v,1,v,.5,v);
+  }
   for(let r=0;r<rings.length-1;r++)for(let s=0;s<4;s++){const a=r*4+s,b=r*4+(s+1)%4;ix.push(a,a+4,b,b,a+4,b+4);}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
  }
  return {paint,loft,plate,curvedPlate,lock,hair,armor,swordBlade};
 }

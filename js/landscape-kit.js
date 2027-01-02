@@ -30,6 +30,8 @@ function kit(T){
    for(const [i,name] of names.entries()){
     const c=canvas(512),ctx=c.getContext('2d');
     ctx.drawImage(img,(i%2)*w+3,Math.floor(i/2)*h+3,w-6,h-6,0,0,512,512);
+    if(name==='wood'||name==='bark')root.EmberProceduralTextures?.weather(ctx,'wood');
+    if(['stone','slab','cliff'].includes(name))root.EmberProceduralTextures?.weather(ctx,'stone');
     tiles.set(name,texture(c,true));
    }
    for(const [name,m] of materials)applyMap(name,m);

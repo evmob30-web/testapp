@@ -137,10 +137,20 @@ test('the game loads both local material atlases and every modelling module befo
  }
 });
 test('material decoding respects quality changes before and after the atlas is ready',async()=>{
- const images=[],ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
+ const images=[],layers=new Map(),painted=new Map();
+ function canvas(){
+  const c={};
+  const ctx=new Proxy({
+   canvas:c,createRadialGradient:()=>({addColorStop(){}}),
+   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+   putImageData:image=>layers.set(c,image.data),
+   drawImage:source=>{if(layers.has(source))painted.set(c,source);}
+  },{get:(o,k)=>o[k]||(()=>{})});
+  c.getContext=()=>ctx;return c;
+ }
  class Image{constructor(){this.naturalWidth=1254;this.naturalHeight=1254;images.push(this);}}
- const s={Image,EmberLandscapeAtlas:'local',EmberCavernAtlas:'local',document:{createElement:()=>({getContext:()=>ctx})}};
- vm.createContext(s);vm.runInContext(source('terrain')+code,s);
+ const s={Image,EmberLandscapeAtlas:'local',EmberCavernAtlas:'local',document:{createElement:canvas}};
+ vm.createContext(s);vm.runInContext(source('terrain')+source('procedural-textures')+code,s);
  const terrain=s.EmberTerrain.create(T),scene=new T.Scene(),art=s.EmberEnvironmentArt.create(T,scene,[],[]);
  art.village();art.finish(terrain);
  const mat=terrain.material;
@@ -150,6 +160,15 @@ test('material decoding respects quality changes before and after the atlas is r
  assert.equal(await art.kit.ready,true);assert.equal(art.kit.tiles.size,8);
  assert.equal(mat.bumpMap.channel,1);
  const relief=mat.bumpMap,paint=mat.map;
+ const layer=name=>painted.get(art.kit.tiles.get(name).image);
+ assert.equal(layers.size,3,'ground, timber and rock are generated once each');
+ assert.equal(painted.size,6);
+ assert.ok(painted.has(paint.image));
+ assert.ok(layer('wood')&&layer('stone'));
+ assert.equal(layer('wood'),layer('bark'));
+ assert.equal(layer('stone'),layer('cliff'));assert.equal(layer('stone'),layer('slab'));
+ assert.notDeepEqual(layers.get(layer('wood')),layers.get(layer('stone')));
+ assert.equal(layer('portal'),undefined);
  assert.equal(relief.image,art.kit.tiles.get('moss').image);
  assert.equal(art.kit.material('bark').map,art.kit.tiles.get('bark'));
  for(const mode of ['auto','low','balanced']){

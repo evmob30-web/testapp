@@ -25,6 +25,14 @@ Voor het mannelijke spelersmodel vormt Emberwild borst, rug, buik en armen op he
 
 Beide lichaamsvarianten gebruiken dezelfde loopcyclus. De afgelegde afstand bepaalt de pas. De hiel landt, de zool blijft op de grond staan en de voet rolt af over de tenen. De heupen brengen het gewicht naar het steunbeen. De schouders draaien in tegengestelde richting en de andere arm komt naar voren. Bij een scherpe draai komt een onbereikbaar steunpunt los. Stilstaan, sprinten, richten en rollen gebruiken de bestaande spelregels.
 
+## Procedurele texturen
+
+Bekijk in de personagemaker de beenplaten van de Wachter, draai de held om het lemmet te zien en kies **Gezicht bekijken** voor de huid. Beide lichaamsvarianten en de menselijke NPC’s gebruiken dezelfde texturen met hun eigen kleuren. De snede en de groef van het zwaard volgen de breedte van het lemmet tot aan de punt.
+
+`js/procedural-textures.js` combineert drie schalen van periodieke ruis (*fractal Brownian motion*, fBm). Grote patronen bepalen de verkleuring, kleinere de korrel. Vaste startwaarden zorgen dat details bij het laden op dezelfde plek terugkomen. Het patroon volgt de UV-coördinaten van de 3D-modellen tijdens het lopen en draaien.
+
+De game maakt per materiaal twee gedeelde texturen van 256 × 256 pixels. De kleurtextuur in sRGB behoudt de geschilderde motieven van de kleding en het pantser. Een tweede, lineaire textuur bevat hoogte in het rode kanaal en ruwheid in het groene kanaal. Zo vangt een bekraste plek het licht anders en blijft geverfde stof mat. Mipmaps filteren fijne details op afstand. De game berekent deze patronen één keer per materiaal en hergebruikt ze in de personagemaker en de spelwereld.
+
 ## Wat zichtbaar verandert
 
 - Een anatomische, gewogen mesh vervangt de eenvoudige romp, ledematen en gezichten.
@@ -69,6 +77,7 @@ in een externe viewer toont dus nog het oude basismodel.
 | `js/appearance.js` | Draaibaar voorbeeld met loopstand en contactschaduwen |
 | `js/male-portrait.js` | Gezicht, hals, gebogen ogen, wenkbrauwen, kapselpasvorm en materialen van de mannelijke speler |
 | `js/hero-model.js` | Eenmalig uitpakken, geometriecache, materiaalatlas, modeladapter, accessoirepasvorm en gewogen borstpantser |
+| `js/procedural-textures.js` | Periodieke ruis, texturen voor huid, stof, leer, staal, goud en lemmet, en verwering van omgevingsmaterialen |
 | `assets/textures/hero-materials.webp` | Geschilderde kleding- en metaalatlas |
 | `js/hero-material-data.js` | Identieke ingebedde WebP voor starten zonder asset-downloads |
 | `js/model-assets.js` | Koppeling aan speler, creator en NPC's; reserve bij niet beschikbaar model |
@@ -115,6 +124,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 # In een tweede terminal:
 node scripts/browser-start.cjs --characters-only
 ```
+
+`tests/procedural-textures.test.cjs` controleert de herhaalbaarheid en de aansluiting van de ruis aan de tegelranden, de kleur- en reliëfkanalen en het hergebruik van de texturen. De modeltests controleren ook dat de texturen bij lopen en wisselen van uiterlijk behouden blijven.
 
 `tests/anatomical-hero.test.cjs` controleert de werkelijk ingepakte nieuwe modellen:
 CC0-herkomst, beide lichaamsvarianten, eindige geometrie, geldige botindices,
