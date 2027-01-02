@@ -87,28 +87,53 @@ function createPreview(T,canvas){
  const light=new T.DirectionalLight('#ffd6a2',3);light.position.set(-3,7,5);scene.add(light);
  const rim=new T.DirectionalLight('#77bad1',2.6);rim.position.set(3,4,-3);scene.add(rim);
  const fill=new T.DirectionalLight('#bfcbc5',.8);fill.position.set(4,1,4);scene.add(fill);
- const floor=new T.Mesh(new T.CylinderGeometry(.93,.99,.09,48),new T.MeshStandardMaterial({color:'#293e43',roughness:.85}));floor.position.y=-.155;scene.add(floor);
- const ring=new T.Mesh(new T.TorusGeometry(.89,.009,4,64),new T.MeshBasicMaterial({color:'#b69862'}));ring.rotation.x=-Math.PI/2;ring.position.y=-.105;scene.add(ring);
+ const floor=new T.Mesh(new T.CylinderGeometry(.93,.99,.09,48),new T.MeshStandardMaterial({color:'#293e43',roughness:.85}));floor.position.y=-.046;scene.add(floor);
+ const ring=new T.Mesh(new T.TorusGeometry(.89,.009,4,64),new T.MeshBasicMaterial({color:'#b69862'}));ring.rotation.x=-Math.PI/2;ring.position.y=.003;scene.add(ring);
  const rig=root.EmberCharacterRig.create(T);
  const flame=root.EmberFlameGuardian.decorate(T,rig);
  const look=attach(T,rig,flame);
+ const equipment=root.EmberEquipment?.attach(T,rig);
+ const starter={armorEquipped:{}};
+ if(equipment)for(const id of root.EmberEquipment.freeStarter)
+  starter.armorEquipped[root.EmberEquipment.items[id].slot]=id;
  const assets=root.EmberModelAssets?.attach(T,rig,flame,look);
  const mageView=root.EmberMage?.attach(T,rig),bowView=root.EmberArchery?.attach(T,rig);scene.add(rig.group);
  let previewWeapon='sword';
  assets?.ready.then(()=>{canvas.dataset.characterModel=assets.status;});
- let angle=.35,portrait=false,male=true;
+ let angle=.24,portrait=false,male=true,walking=false;
+ // A soft contact shadow under each foot shows the transfer of weight
+ // without adding a shadow map or another light to the editor.
+ const stamp=document.createElement('canvas');stamp.width=stamp.height=64;
+ const ctx=stamp.getContext('2d'),shadow=ctx.createRadialGradient(32,32,1,32,32,32);
+ shadow.addColorStop(0,'#000000');shadow.addColorStop(.4,'#000000a0');shadow.addColorStop(1,'#00000000');
+ ctx.fillStyle=shadow;ctx.fillRect(0,0,64,64);
+ const shadowMap=new T.CanvasTexture(stamp),footPosition=new T.Vector3();
+ const contacts=[rig.joints.foot_l,rig.joints.foot_r].map(foot=>{
+  const mesh=new T.Mesh(new T.PlaneGeometry(.61,.79),new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false}));
+  mesh.rotation.x=-Math.PI/2;mesh.position.y=.008;rig.group.add(mesh);
+  return {foot,mesh};
+ });
  function frame(){
   const close=portrait&&male;
-  camera.fov=close?24.6:37;camera.updateProjectionMatrix();
-  camera.position.set(...(close?[.60,2.68,1.64]:portrait?[.55,2.72,1.35]:[2.6,2.7,5.3]));
+  const figure=male&&!portrait;
+  floor.position.y=male?-.046:-.151;ring.position.y=male?.003:-.102;
+  camera.fov=close?24.6:walking&&!portrait?41:37;camera.updateProjectionMatrix();
+  camera.position.set(...(close?[.60,2.68,1.64]:portrait?[.55,2.72,1.35]:[2.3,1.9,5.07]));
   if(close)camera.lookAt(.044*Math.sin(angle),2.665,.044*Math.cos(angle));
-  else camera.lookAt(0,portrait?2.66:1.45,0);
+  else camera.lookAt(0,portrait?2.66:walking?1.378:1.45,0);
   ambient.color.set(close?'#e4e6ff':'#fff0d6');ambient.groundColor.set(close?'#755966':'#294036');ambient.intensity=close?1.13:2.6;
   light.color.set(close?'#fff1ef':'#ffd6a2');light.position.set(...(close?[7,3.8,2.6]:[-3,7,5]));light.intensity=close?2.53:3;
   rim.color.set(close?'#becff5':'#77bad1');rim.position.set(...(close?[-2,4,-4]:[3,4,-3]));rim.intensity=close?2.05:2.6;
   fill.color.set(close?'#d9e3ff':'#bfcbc5');fill.position.set(...(close?[-4,1,3]:[4,1,4]));fill.intensity=close?.49:.8;
+  if(figure){
+   ambient.color.set('#e5ecff');ambient.groundColor.set('#86686d');ambient.intensity=1.48;
+   light.color.set('#fff0dd');light.position.set(-4,5.4,4.2);light.intensity=2.86;
+   rim.color.set('#91b9eb');rim.position.set(3.2,3,-4);rim.intensity=2.72;
+   fill.color.set('#e4ecff');fill.intensity=.53;
+  }
  }
- function select(skinId,appearance,classId='guardian'){
+ function select(skinId,appearance,classId='guardian',state){
+  equipment?.sync({...(state||starter),appearance});
   male=appearance?.bodyType!=='female';frame();
   const isFlame=skinId==='flame_guardian';
   flame.setVisible(isFlame);
@@ -120,16 +145,23 @@ function createPreview(T,canvas){
   rig.blade.visible=rig.guard.visible=previewWeapon==='sword';if(bowView)bowView.bow.visible=previewWeapon==='bow';
  }
  function rotate(delta){angle+=delta;if(portrait&&male)frame();}
- function setPortrait(enabled){portrait=enabled;frame();}
+ function setPortrait(enabled){portrait=enabled;if(enabled)rig.resetMotion();frame();}
+ function setWalking(enabled){walking=enabled;frame();}
  function update(time){
   rig.group.rotation.y=angle;
-  rig.animate(time,false,0,{weapon:previewWeapon});
-  flame.animate(time,{moving:false});
+  const moving=walking&&!portrait;
+  rig.animate(time,moving,0,{weapon:previewWeapon});
+  flame.animate(time,{moving});
   look.animate(time);
-  assets?.animate(time);mageView?.update(1/60,time);bowView?.update(0,1/60);
+  assets?.animate(time,{moving});mageView?.update(1/60,time,moving);bowView?.update(0,1/60);
+  for(const {foot,mesh} of contacts){
+   rig.group.worldToLocal(foot.getWorldPosition(footPosition));
+   mesh.position.set(footPosition.x,floor.position.y+.052,footPosition.z+.06);
+   mesh.material.opacity=.82*Math.max(0,1-(footPosition.y+.02)*2.8);
+  }
   renderer.render(scene,camera);
  }
- return {select,rotate,setPortrait,update,renderer,rig,assets,mageView,bowView};
+ return {select,rotate,setPortrait,setWalking,update,renderer,rig,assets,equipment,mageView,bowView};
 }
 root.EmberAppearance={attach,createPreview,hairColors,skinColors,eyeColors,styles};
 })(typeof window==='undefined'?globalThis:window);

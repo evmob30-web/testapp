@@ -131,3 +131,56 @@ test('roll turns forward, tucks limbs and returns to a grounded pose',()=>{
  rig.animate(.5,false,0,{dt:1/60});assert.equal(rig.model.rotation.x,0);assert.equal(rig.motion.rolling,false);
  for(const side of ['l','r'])assert.ok(Math.abs(rig.joints['foot_'+side].getWorldPosition(new THREE.Vector3()).y+.02)<.001);
 });
+
+test('the left arm opposes the advancing thigh, the sole rolls and the head stays stable',()=>{
+ for(const fps of [30,60,120]){
+  const rig=makeRig(),dt=1/fps,v=new THREE.Vector3(),q=new THREE.Quaternion();
+  rig.animate(0,false,0,{dt,worldMotion:true});
+  const p=id=>rig.joints[id].getWorldPosition(v).clone().sub(rig.group.position);
+  let min=Infinity,max=-Infinity,push=0,heel=0,crossed=0,lastHead;
+  const strikes=[0,0],previous=[false,false];
+  for(let i=1;i<=fps*4;i++){
+   rig.group.position.z+=5*dt;
+   const m=rig.animate(i*dt,true,0,{dt,worldMotion:true,weapon:'sword'});
+   if(i<fps)continue;
+   const pitch=new THREE.Euler().setFromQuaternion(rig.joints.foot_l.getWorldQuaternion(q)).x;
+   const z=p('foot_l').z,arm=p('hand_l').z;
+   if(z>.52&&arm<-.21)crossed++;
+   if(z>.4&&pitch<-.12)heel++;
+   if(z<-.55&&pitch>.68)push++;
+   const head=p('head');
+   min=Math.min(min,head.y);max=Math.max(max,head.y);
+   if(lastHead)assert.ok(Math.abs(head.y-lastHead.y)<1.6*dt);
+   lastHead=head;
+   m.contacts.forEach((on,k)=>{if(on&&!previous[k])strikes[k]++;previous[k]=on;});
+  }
+  assert.ok(heel>5&&push>5&&crossed>5);
+  assert.ok(max-min>.04&&max-min<.12);
+  for(const n of strikes)assert.ok(n>=4&&n<=6,'expected a steady alternating cadence');
+  for(let i=1;i<=fps*.5;i++)rig.animate(4+i*dt,false,0,{worldMotion:true,dt});
+  assert.ok(rig.motion.contacts.every(Boolean));assert.ok(Math.abs(p('foot_r').z-.08)<.004);
+ }
+});
+
+test('a sharp turn and a stop during toe-off do not snap the hips or push a sole underground',()=>{
+ const rig=makeRig(),dt=1/60;
+ rig.animate(0,false,0,{dt,worldMotion:true});
+ let lastY=null;
+ for(let i=1;i<=180;i++){
+  const moving=i<=80||i>98&&i<=148;
+  if(moving){
+   if(i<=80)rig.group.position.z+=5.5*dt;
+   else rig.group.position.x+=5.5*dt;
+  }
+  if(i>98)rig.group.rotation.y+=(Math.PI/2-rig.group.rotation.y)*.233;
+  rig.animate(i*dt,moving,0,{dt,worldMotion:true});
+  const height=rig.joints.hips.getWorldPosition(new THREE.Vector3()).y;
+  if(lastY!==null)assert.ok(Math.abs(height-lastY)<.065);
+  lastY=height;
+  for(const foot of [rig.joints.foot_l,rig.joints.foot_r]){
+   for(const [y,z]of [[.02,.277],[.024,.321],[.02,-.181],[.024,-.199]])
+    assert.ok(foot.localToWorld(new THREE.Vector3(0,y,z)).y>-.003);
+  }
+ }
+ assert.ok(rig.motion.contacts.every(Boolean));
+});

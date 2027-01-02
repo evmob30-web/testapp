@@ -15,10 +15,9 @@ header #sound{font-size:10px}#equip{color:#bde9d2;border:1px solid #a1cbb670;bor
 .creator-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1fr);gap:24px;align-items:start;margin-top:15px}
 .creator-view{background:linear-gradient(#243a33,#172921);border:1px solid #c5a76c65;border-radius:9px;overflow:hidden;text-align:center}
 #creator-canvas{width:min(100%,320px);height:auto;aspect-ratio:4/5;display:block;margin:auto}
-.creator-rotate{display:flex;flex-wrap:wrap;justify-content:space-around;padding:9px;gap:10px}
-.creator-rotate button{border:1px solid #bca47677;background:#203b30;color:#f4e2bd;padding:9px 16px;min-height:44px;border-radius:5px;cursor:pointer}
-#creator-portrait{flex-basis:100%}
-#creator-portrait[aria-pressed="true"]{background:#405b43;border-color:#e9c98a}
+.creator-rotate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;gap:8px}
+.creator-rotate button{border:1px solid #bca47677;background:#203b30;color:#f4e2bd;padding:7px;min-height:44px;border-radius:5px;cursor:pointer}
+.creator-rotate button[aria-pressed="true"]{background:#405b43;border-color:#e9c98a}
 .creator-controls{display:grid;grid-template-columns:1fr;gap:5px}
 .creator-controls label{font-size:11px;letter-spacing:.06em;color:#e9c98a;margin-top:8px}
 .creator-controls select{border-radius:5px;background:#122c26;color:#f1e6cc;border:1px solid #ad996e7a;padding:9px 11px;font:13px system-ui;min-width:0}
@@ -195,3 +194,14 @@ html[data-controls="touch"] #skill-bar button,html[data-controls="touch"] #skill
 #weapon-reward>div{width:min(620px,96vw);max-height:92svh;overflow:auto}#reward-close{min-height:44px}#bow-options{border-left:2px solid #b5d292;padding:0 12px;margin:12px 0}#bow-options button{display:block;margin:6px 0}
 @media(max-width:450px){.weapon-stat-grid{grid-template-columns:1fr}.weapon-reward-card{padding:12px}.weapon-reward-heading h3{font-size:23px}}
 @media(max-height:500px) and (orientation:landscape){#weapon-reward .weapon-reward-card>p:first-of-type{display:none}#weapon-reward>div{padding:12px 16px}#weapon-reward>div>small{font-size:9px}#weapon-reward h2{font-size:22px;margin:6px 0}#weapon-reward .weapon-reward-card{padding:10px 12px;margin:8px 0}#weapon-reward .weapon-reward-heading canvas{width:40px;height:40px}#weapon-reward .weapon-reward-heading h3{font-size:22px;margin:2px 0}#weapon-reward p{font-size:11px;line-height:1.35;margin:7px 0}#weapon-reward .weapon-stat-grid{margin:8px 0}#weapon-reward .weapon-stat-grid>div{padding:7px 10px}#weapon-reward .weapon-stat-grid b{margin:3px 0}#weapon-reward .weapon-stat-grid strong{font-size:14px}#weapon-reward .weapon-reward-note{font-size:10px!important}#weapon-reward #reward-close{margin:0}}
+
+/* Keep the whole stride and all four controls on screen on short phones. */
+@media(orientation:landscape) and (min-width:560px) and (max-height:510px){
+ html[data-controls="touch"] .creator-modal{--preview-width:clamp(244px,34vw,310px)}
+ html[data-controls="touch"] .creator-layout{grid-template-columns:var(--preview-width) minmax(0,1fr);gap:12px}
+ html[data-controls="touch"] .creator-actions{margin-left:calc(var(--preview-width) + 12px)}
+ html[data-controls="touch"] .creator-view{position:sticky;top:0;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 94px}
+ html[data-controls="touch"] #creator-canvas{max-height:clamp(146px,100dvh - 154px - var(--safe-top) - var(--safe-bottom),245px)}
+ html[data-controls="touch"] .creator-rotate{grid-template-columns:1fr;padding:4px;gap:4px}
+ html[data-controls="touch"] .creator-rotate button{padding:3px;font-size:12px;line-height:1.15}
+}

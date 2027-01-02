@@ -19,7 +19,14 @@ function attach(T,rig,flame,appearance){
  const variants=new Map(),bindings=[];let choice={id:'classic',look:{},classId:'guardian'},status='loading',failure=null;
  const fallback=[...(flame?.baseMeshes||[]),...(flame?.costumeMeshes||[])];
  const existing=new Map(Object.values(rig.joints).map(b=>[b.name,b]));
+ const heroBody=!rig.group.userData.npc&&root.EmberMalePortrait&&root.EmberHeroBody;
+ let syncBody;
  function bindMaterial(binding){
+  if(binding.mesh.geometry.userData.heroBody){
+   binding.costumeMaterial??=heroBody.kit(T).material(binding.mesh.geometry.userData.anatomicalHero.role);
+   binding.mesh.material=binding.costumeMaterial;
+   return;
+  }
   if(binding.mesh.geometry.userData.malePortrait){
    binding.portraitMaterial??=root.EmberMalePortrait.kit(T).material(binding.originalMaterial);
    binding.mesh.material=binding.portraitMaterial;
@@ -45,6 +52,10 @@ function attach(T,rig,flame,appearance){
     if(!mesh.isSkinnedMesh)return;
     if(mesh.name.includes('default_hair'))mesh.visible=false;
     const material=mesh.material;
+    if(mesh.geometry.userData.heroBody){
+     heroBody.kit(T).tint(material,id==='flame_guardian',choice.classId);
+     return;
+    }
     if(material.name==='skin')material.color.set(A.skinColors[look.skinTone]||A.skinColors.warm);
     if(material.name==='lip')material.color.set(A.skinColors[look.skinTone]||A.skinColors.warm).lerp(new T.Color('#824d46'),.55);
     if(material.name==='iris')material.color.set(A.eyeColors[look.eyeColor]||A.eyeColors.green);
@@ -54,6 +65,10 @@ function attach(T,rig,flame,appearance){
     if(id==='classic'&&material.name==='fabric')material.color.set(choice.classId==='mage'?'#65558c':choice.classId==='ranger'?'#637e64':'#46697a');
     if(id==='classic'&&material.name==='cape')material.color.set(choice.classId==='mage'?'#423768':choice.classId==='ranger'?'#3d6655':'#2e6171');
    });
+  }
+  if(heroBody&&root.EmberHeroModel?.available){
+   if(bodyType==='male')syncBody??=heroBody.kit(T).attach(models);
+   syncBody?.(bodyType==='male',choice.classId);
   }
   rig.group.userData.characterAsset={status:'ready',skin:choice.id,format:'glTF 2.0',weighted:true};
  }

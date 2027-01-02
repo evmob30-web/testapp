@@ -10,7 +10,7 @@ function environment(decode=true){
  class BitmapLoader extends THREE.Loader{constructor(...a){super(...a);this.isImageBitmapLoader=true;}load(url,done){Promise.resolve().then(()=>done({width:512,height:256,close(){}}));}}
  const env={THREE:{...THREE,ImageBitmapLoader:BitmapLoader},console:{...console,warn:(...a)=>warnings.push(a)},warnings,URL,Blob,Response,DecompressionStream:decode?DecompressionStream:undefined,fetch,atob,TextDecoder,setTimeout,createImageBitmap:async()=>({width:64,height:64,close(){}})};
  env.window=env;env.self=env;vm.createContext(env);
- for(const name of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/hero-model-data.js','js/hero-material-data.js','js/face-profiles.js','js/male-portrait.js','js/hero-model.js','js/model-assets.js','js/equipment.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,name),'utf8'),env,{filename:name});
+ for(const name of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/hero-model-data.js','js/hero-material-data.js','js/face-profiles.js','js/male-portrait.js','js/hero-body.js','js/hero-model.js','js/model-assets.js','js/equipment.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,name),'utf8'),env,{filename:name});
  return env;
 }
 function avatar(env){const rig=env.EmberCharacterRig.create(THREE),flame=env.EmberFlameGuardian.decorate(THREE,rig),look=env.EmberAppearance.attach(THREE,rig,flame),assets=env.EmberModelAssets.attach(THREE,rig,flame,look);return {rig,flame,look,assets};}
@@ -60,10 +60,10 @@ test('anatomical clothing preserves ground clearance during the existing roll',a
   }
  }
 });
-test('equipped chest follows the new weighted jacket and retains slots, stats and unequip',async()=>{
- const env=environment(),a=avatar(env),equipment=env.EmberEquipment.attach(THREE,a.rig),state={armorOwned:['wanderer_chest','wanderer_boots'],armorEquipped:{chest:'wanderer_chest',feet:'wanderer_boots'}};
- equipment.sync(state);await a.assets.ready;await env.EmberHeroModel.ready;await Promise.resolve();
- const jacket=env.EmberHeroModel.kit(THREE).part('jacket'),meshes=equipment.groups.wanderer_chest.userData.meshes;
+test('female equipped chest follows the weighted jacket and retains slots, stats and unequip',async()=>{
+ const env=environment(),a=avatar(env),equipment=env.EmberEquipment.attach(THREE,a.rig),state={appearance:{bodyType:'female'},armorOwned:['wanderer_chest','wanderer_boots'],armorEquipped:{chest:'wanderer_chest',feet:'wanderer_boots'}};
+ a.assets.setLook('classic',state.appearance);equipment.sync(state);await a.assets.ready;await env.EmberHeroModel.ready;await Promise.resolve();
+ const jacket=env.EmberHeroModel.kit(THREE).part('jacket','hero','female'),meshes=equipment.groups.wanderer_chest.userData.meshes;
  assert.equal(meshes.length,2);assert.ok(meshes.every(m=>m.isSkinnedMesh&&m.visible));assert.equal(meshes[0].geometry.attributes.position.count,jacket.attributes.position.count);
  const p=meshes[0].geometry.attributes.position,base=jacket.attributes.position;
  for(let i=0;i<p.count;i++)assert.ok(Math.abs(new THREE.Vector3().fromBufferAttribute(p,i).distanceTo(new THREE.Vector3().fromBufferAttribute(base,i))-.035)<1e-5,'physical layer separation');
@@ -159,4 +159,67 @@ test('male hairstyles keep one batch per style and release the original appearan
   assert.strictEqual(skin(a).geometry,skin(b).geometry);
  }
  assert.equal(b.look.groups.short.children[0].material.color.getHexString(),'b94d29');
+});
+
+test('male body, costume and equipped layers share the actor rig and change together',async()=>{
+ const env=environment(),a=avatar(env),e=env.EmberEquipment.attach(THREE,a.rig);
+ const state={appearance:{bodyType:'male',skinTone:'deep'},armorOwned:['wanderer_chest','wanderer_boots'],armorEquipped:{chest:'wanderer_chest',feet:'wanderer_boots'}};
+ e.sync(state);a.assets.setLook('flame_guardian',state.appearance,'mage');await a.assets.ready;
+ const get=name=>a.assets.models.getObjectByName(name);
+ assert.ok(get('hero_physique').visible);
+ assert.equal(get('hero_skin').material.color.getHexString(),'81513e');
+ assert.strictEqual(get('hero_skin').skeleton,get('classic_skin').skeleton);
+ assert.ok(get('hero_skin').geometry.attributes.position.count>10000);
+ assert.strictEqual(get('classic_cape').geometry,get('flame_crimson').geometry);
+ assert.ok(get('flame_crimson').geometry.index.count>100);
+ assert.ok(a.rig.group.userData.fittedCollar);
+ const harness=e.groups.wanderer_chest.userData.meshes;
+ const boots=e.groups.wanderer_boots.userData.meshes;
+ assert.ok(harness.length>=3&&boots.length>=2);
+ for(const m of [...harness,...boots])assert.ok(m.visible&&m.isSkinnedMesh);
+ const seen=new Set(),bones=env.EmberHeroModel.data.bones.length;
+ a.rig.group.traverse(m=>{
+  if(!m.geometry?.userData.heroBody||seen.has(m.geometry))return;
+  seen.add(m.geometry);
+  const g=m.geometry,{skinIndex:ix,skinWeight:w,position:p}=g.attributes;
+  for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite),m.name);
+  assert.ok(g.index.array.every(i=>i<p.count)&&ix.array.every(i=>i<bones));
+  for(let i=0;i<w.count;i++)assert.ok(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)<1e-6);
+ });
+ assert.ok(seen.size>20);
+ assert.equal(env.EmberEquipment.bonuses(state).hp,15);
+ env.EmberEquipment.equip(state,'wanderer_chest');e.sync(state);
+ assert.ok(harness.every(m=>!m.visible));assert.ok(boots.every(m=>m.visible));
+ assert.equal(env.EmberEquipment.bonuses(state).hp,5);
+ state.appearance.bodyType='female';e.sync(state);a.assets.setLook('classic',state.appearance,'ranger');
+ assert.ok(!get('hero_physique').visible&&!a.rig.group.userData.fittedCollar);
+ assert.ok(boots.every(m=>!m.visible));
+ state.appearance.bodyType='male';env.EmberEquipment.equip(state,'wanderer_chest');e.sync(state);a.assets.setLook('classic',state.appearance,'ranger');
+ assert.strictEqual(e.groups.wanderer_chest.userData.meshes,harness);
+ assert.ok([...harness,...boots].every(m=>m.visible));
+});
+
+test('the walking sole actually touches the ground, including the equipped boots',async()=>{
+ const env=environment(),a=avatar(env),e=env.EmberEquipment.attach(THREE,a.rig);
+ e.sync({armorEquipped:{chest:'wanderer_chest',feet:'wanderer_boots'}});await a.assets.ready;
+ const leather=a.assets.models.getObjectByName('classic_leather');
+ const shoes=[leather,...e.groups.wanderer_boots.userData.meshes];
+ const p=new THREE.Vector3(),dt=1/60;
+ let samples=0;
+ for(let i=0;i<=105;i++){
+  a.rig.group.position.z+=5*dt;
+  const motion=a.rig.animate(i*dt,i!==0,0,{dt,worldMotion:true});
+  if(i<30||i%2!==0)continue;
+  a.rig.group.updateMatrixWorld(true);
+  let min=Infinity;
+  for(const m of shoes){
+   m.skeleton.update();
+   for(let j=0;j<m.geometry.attributes.position.count;j++){
+    m.getVertexPosition(j,p);p.applyMatrix4(m.matrixWorld);min=Math.min(min,p.y);
+   }
+  }
+  assert.ok(min>-.009&&min<.04,'sole Y = '+min);
+  if(motion.contacts.some(Boolean)){assert.ok(Math.abs(min)<.004);samples++;}
+ }
+ assert.ok(samples>=12);
 });

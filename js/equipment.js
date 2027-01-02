@@ -146,12 +146,34 @@ function attach(T,rig){
   if(bones.some(b=>!b))return;
   armorBodyType=bodyType;
   const inverses=data.bindMatrices.map(matrix=>new T.Matrix4().fromArray(matrix).invert()),skeleton=new T.Skeleton(bones,inverses);
-  for(const [id,item]of Object.entries(items))if(item.slot==='chest'){
-   const group=groups[id],geo=hero.armorGeometry('chest',false,bodyType);if(!geo)continue;
-   for(const old of group.userData.meshes){old.removeFromParent();old.material.dispose();old.geometry.dispose();}
-   const mat=material(item.color);mat.name=item.rarity==='rare'?'metal':'leather';mat.vertexColors=true;hero.material(mat);
-   const mesh=new T.SkinnedMesh(geo,mat);mesh.name='armor_detail_'+id;mesh.castShadow=true;mesh.frustumCulled=false;mesh.bind(skeleton,new T.Matrix4());mesh.userData.armorBaseColor=mat.color.clone();rig.group.add(mesh);group.userData.meshes=[mesh];
-   const edge=hero.armorGeometry('chest',true,bodyType);if(edge){const trim=material(item.rarity==='rare'?'#e1ba7a':'#b9ad86');trim.name='gold';trim.vertexColors=true;hero.material(trim);const rim=new T.SkinnedMesh(edge,trim);rim.name='armor_detail_'+id+'_binding';rim.castShadow=true;rim.frustumCulled=false;rim.bind(skeleton,new T.Matrix4());rim.userData.armorBaseColor=trim.color.clone();rig.group.add(rim);group.userData.meshes.push(rim);}
+  const fitted=bodyType==='male'&&root.EmberMalePortrait&&root.EmberHeroBody?.kit(T);
+  // Preserve the original fitted meshes for the other body choice. Switching
+  // back does not dispose a geometry that the world or editor still uses.
+  for(const [id,item]of Object.entries(items)){
+   if(item.slot==='head')continue;
+   const data=groups[id].userData;
+   for(const mesh of data.meshes)mesh.visible=false;
+   data.original??=data.meshes;
+   const key='fit_'+bodyType;
+   if(data[key]){data.meshes=data[key];continue;}
+   const rare=item.rarity==='rare',meshes=[];
+   function fittedPiece(geo,mat){
+    const mesh=new T.SkinnedMesh(geo,mat);mesh.name='armor_detail_'+id+'_'+mat.name;
+    mesh.castShadow=true;mesh.frustumCulled=false;mesh.bind(skeleton,new T.Matrix4());
+    mesh.userData.armorBaseColor=mat.color.clone();rig.group.add(mesh);meshes.push(mesh);
+   }
+   if(fitted){
+    const parts=fitted.parts(item.slot+'/'+item.rarity);
+    for(const [role,g]of Object.entries(parts))fittedPiece(g,fitted.material(role,rare));
+   }else if(item.slot==='chest'){
+    for(const trim of [false,true]){
+     const geo=hero.armorGeometry('chest',trim,bodyType);if(!geo)continue;
+     const mat=material(trim?(rare?'#e1ba7a':'#b9ad86'):item.color);
+     mat.name=trim?'gold':rare?'metal':'leather';mat.vertexColors=true;hero.material(mat);
+     fittedPiece(geo,mat);
+    }
+   }
+   data.meshes=data[key]=meshes.length?meshes:data.original;
   }
  }
  root.EmberHeroModel?.ready.then(ok=>{anatomyReady=ok;sync(lastState);});

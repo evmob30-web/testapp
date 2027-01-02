@@ -13,14 +13,25 @@ creator, de gewone spelcamera en bestaande NPC-gesprekken.
 [Actuele portretten uit de creator](FACE_IDENTITIES.md) tonen de verschillende
 gezichtsvormen en drie aanzichten van de vernieuwde mannelijke held.
 
+## Lichaam en loopbeweging
+
+| Wachter in rust | Tijdens het lopen |
+| --- | --- |
+| ![Wachter met leren draagriem, armteken en metalen beenplaten](../assets/previews/hero-body.webp) | ![Zijaanzicht van dezelfde Wachter bij de afzet](../assets/previews/hero-stride.webp) |
+
+Deze beelden komen uit de 3D-personagemaker. Kies **Lopen bekijken**, draai met **Links** of **Rechts** en kies **Stilstaan** om terug te keren. **Gezicht bekijken** stopt de loopbeweging. Het voorbeeld gebruikt de startuitrusting van een nieuwe held of het gedragen pantser van het personage dat je bewerkt.
+
+Voor het mannelijke spelersmodel vormt Emberwild borst, rug, buik en armen op het bestaande skelet. De leren draagriem volgt de vorm van de borst en loopt over de schouder. De **Vuurwachtersborstplaat** bedekt de romp. De kleur van het heupdoek en de details volgen de klasse en de outfit. Je kunt beide varianten van het borstpantser en de laarzen nog steeds afdoen.
+
+Beide lichaamsvarianten gebruiken dezelfde loopcyclus. De afgelegde afstand bepaalt de pas. De hiel landt, de zool blijft op de grond staan en de voet rolt af over de tenen. De heupen brengen het gewicht naar het steunbeen. De schouders draaien in tegengestelde richting en de andere arm komt naar voren. Bij een scherpe draai komt een onbereikbaar steunpunt los. Stilstaan, sprinten, richten en rollen gebruiken de bestaande spelregels.
+
 ## Wat zichtbaar verandert
 
 - Een anatomische, gewogen mesh vervangt de eenvoudige romp, ledematen en gezichten.
   Elin, Mira en Lyra gebruiken de vrouwelijke basis; de overige NPC's de
   mannelijke basis. De speler kiest beide varianten via het bestaande creator-scherm.
-- Een passend leren jasje, echte randbiezen, een diagonale riem met gestikte randen
-  en gesp. Borstpantser vervormt mee met dezelfde botten en ligt 0,035 speleenheid
-  boven het basisjasje. Aan- en uitdoen gebruikt dezelfde uitrustingsslots.
+- Het vrouwelijke model heeft een leren jasje met randbiezen en een gestikte riem.
+  Het borstpantser ligt 0,035 speleenheid boven dit basisjasje. Aan- en uitdoen gebruikt dezelfde uitrustingsslots.
 - Een geschilderde materiaalatlas voor bewerkt leer, geborduurde stof, staal en
   goudkleurige versieringen, met subtiel reliëf. De atlas is specifiek voor de game
   gegenereerd. Haar gebruikt een gedeelde loktextuur. Huid blijft mat.
@@ -53,6 +64,9 @@ in een externe viewer toont dus nog het oude basismodel.
 | --- | --- |
 | `scripts/build-anatomical-hero.py` | Downloadt vastgepinde CC0-brondata, past volwassen vormen toe, retarget, maakt kledingdetails en schrijft het pakket |
 | `js/hero-model-data.js` | Ingebedde, gequantiseerde en gzip-gecomprimeerde mannelijke/vrouwelijke meshes met gewichten en bronvermelding |
+| `js/hero-body.js` | Romp en armen, armteken, kleding, leren draagriem en pantser op het bestaande skelet |
+| `js/character-rig.js` | Voetcontact, kniebuiging, gewichtsverplaatsing en armzwaai |
+| `js/appearance.js` | Draaibaar voorbeeld met loopstand en contactschaduwen |
 | `js/male-portrait.js` | Gezicht, hals, gebogen ogen, wenkbrauwen, kapselpasvorm en materialen van de mannelijke speler |
 | `js/hero-model.js` | Eenmalig uitpakken, geometriecache, materiaalatlas, modeladapter, accessoirepasvorm en gewogen borstpantser |
 | `assets/textures/hero-materials.webp` | Geschilderde kleding- en metaalatlas |
@@ -89,8 +103,9 @@ handschoenen, kleding, ogen en kleine details. De game combineert deze in de
 bestaande materiaalbatches, met aparte buffers voor de twee outfits en NPC-profielen.
 Geometrie, atlas en kledingtexturen worden gecachet; botten en veranderlijke kleuren
 blijven per personage gescheiden. Uitpakken en opbouwen gebeurt eenmaal, niet in
-de animatielus. Nieuwe borstuitrusting voegt twee gewogen meshes toe wanneer deze
-gedragen wordt. Mobiele beeldkwaliteit en de bestaande animaties blijven gelden.
+de animatielus. Het mannelijke model deelt romp, handen en armteken tussen de outfits.
+Het pantser bundelt de onderdelen per materiaal. De eigenlijke 3D-vormen
+van de nieuwe romp en de uitrusting worden direct in JavaScript opgebouwd. Mobiele beeldkwaliteit en de bestaande animaties blijven gelden.
 
 ## Controles
 
@@ -109,8 +124,8 @@ zonder gzip-ondersteuning. De bestaande modeltests blijven de eerdere route test
 Opnieuw bouwen met dezelfde
 brondata leverde een byte-identiek ingepakt model op.
 
-`scripts/browser-character-art.cjs` controleert in Chromium/WebGL de drie echte
-classvoorbeelden, Flame Guardian, gekozen huidskleur, het laden van de geschilderde
+`scripts/browser-character-art.cjs` controleert in Chromium/WebGL de loopknop,
+de drie classvoorbeelden, Flame Guardian, gekozen huidskleur, het laden van de geschilderde
 atlas, startpantser/HP, herladen en de zes NPC's via de normale interactie en
 gesprekscamera. Pixel 7-emulatie gebruikt echte touch-events voor een nieuwe Magiër
 en het selecteren, automatisch benaderen en aanspreken van Elin. Screenshots komen

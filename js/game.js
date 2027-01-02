@@ -71,7 +71,7 @@ function initializeCreator(){
  catch(error){console.warn('De 3D-preview is niet beschikbaar:',error);$('creator-preview-error').hidden=false;}
 }
 function refreshCreator(){
- if(creatorPreview)creatorPreview.select(selectedSkin,selectedAppearance,selectedClass);
+ if(creatorPreview)creatorPreview.select(selectedSkin,selectedAppearance,selectedClass,editingAppearance?state:null);
 }
 function showCreatorValues(){
  $('appearance-skin').value=selectedSkin;
@@ -115,7 +115,16 @@ for(const key of ['skin',...Object.keys(RPG.defaultAppearance())]){
 }
 $('creator-left').onclick=()=>creatorPreview?.rotate(-Math.PI/6);
 $('creator-right').onclick=()=>creatorPreview?.rotate(Math.PI/6);
-$('creator-portrait').onclick=()=>{const button=$('creator-portrait'),enabled=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'Hele personage':'Gezicht bekijken';creatorPreview?.setPortrait(enabled);};
+function previewMode(mode){
+ const portrait=$('creator-portrait'),walk=$('creator-walk');
+ const close=mode==='portrait'&&portrait.getAttribute('aria-pressed')!=='true';
+ const moving=mode==='walk'&&walk.getAttribute('aria-pressed')!=='true';
+ portrait.setAttribute('aria-pressed',String(close));portrait.textContent=close?'Hele personage':'Gezicht bekijken';
+ walk.setAttribute('aria-pressed',String(moving));walk.textContent=moving?'Stilstaan':'Lopen bekijken';
+ creatorPreview?.setPortrait(close);creatorPreview?.setWalking(moving);
+}
+$('creator-portrait').onclick=()=>previewMode('portrait');
+$('creator-walk').onclick=()=>previewMode('walk');
 $('customize').onclick=editAppearance;
 for(const c of Object.values(RPG.classes)){const b=document.createElement('button');b.type='button';b.id='class-'+c.id;b.className='class-card';b.setAttribute('aria-pressed','false');const name=document.createElement('strong');name.textContent=c.name;const description=document.createElement('span');description.textContent=c.description;const stats=document.createElement('small');stats.textContent=EmberEquipment.freeStarter.reduce((hp,id)=>hp+EmberEquipment.items[id].hp,c.hp)+' gezondheid met startpantser · '+c.loadoutDescription;b.appendChild(name);b.appendChild(description);b.appendChild(stats);b.onclick=()=>selectClass(c.id);$('class-options').appendChild(b);}
 $('class-start').onclick=()=>{

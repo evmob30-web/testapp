@@ -11,6 +11,23 @@ async function assertAnatomy(page,preview=false){
  },preview);
  if(!state.available||!state.atlas||state.anatomy!=='skin'||state.face!=='hero'||state.vertices<4000||!state.painted||!state.bump)throw Error('Anatomical model or painted atlas failed: '+JSON.stringify(state));
 }
+async function checkWalking(page,press){
+ await press('creator-walk');
+ await driver.advance(page,16);
+ const walking=await page.evaluate(()=>{
+  const {rig,assets,equipment}=__characterPreview,find=name=>assets.models.getObjectByName(name);
+  return rig.motion.locomotion>.95&&find('hero_physique').visible&&find('hero_skin').isSkinnedMesh&&
+   ['wanderer_chest','wanderer_boots'].every(id=>equipment.groups[id].userData.meshes.every(m=>m.visible&&m.isSkinnedMesh));
+ });
+ if(!walking)throw Error('Missing weighted body or starter gear in walking preview');
+ await press('creator-left');await driver.advance(page,4);
+ await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-walk-'+(await page.evaluate(()=>innerWidth))+'.png'});
+ await press('creator-right');
+ await press('creator-portrait');await page.evaluate(()=>__advance(2,false));
+ if(await page.locator('#creator-walk').getAttribute('aria-pressed')!=='false'||!await page.evaluate(()=>__characterPreview.rig.motion.contacts.every(Boolean)))throw Error('Portrait left the character walking');
+ await press('creator-portrait');
+ console.log('Character art: walking preview, equipment, rotation and return to stationary portrait passed');
+}
 async function checkPortrait(page,gender){
  const state=await page.evaluate(()=>{
   const {rig,assets}=__characterPreview,find=role=>assets.models.getObjectByName('classic_'+role);
@@ -40,6 +57,7 @@ async function run(browser,errors){
  const page=await browser.newPage({viewport:{width:1280,height:800}});watch(page,errors);await driver.observe(page,null);await observePreview(page);
  try{
   await page.goto(url(),{waitUntil:'load'});await driver.advance(page,1);await page.locator('#play').click();await page.locator('#character-create-0').click();await page.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');
+  await checkWalking(page,id=>page.locator('#'+id).click());
   for(const id of ['guardian','mage','ranger']){await page.locator('#class-'+id).click();await driver.advance(page,2);await assertAnatomy(page,true);const art=await page.evaluate(()=>__characterPreview.assets.models.getObjectByName('classic_skin').geometry.userData.characterArt);if(art?.profile!=='hero')throw Error('Creator did not use the finished weighted face');await page.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-'+id+'-creator.png'});}
   await page.locator('#creator-portrait').click();await page.locator('#appearance-hairColor').selectOption('chestnut');
   await page.locator('#appearance-skinTone').selectOption('fair');
@@ -95,7 +113,8 @@ async function run(browser,errors){
 async function runPhone(browser,errors){
  const context=await browser.newContext({...devices['Pixel 7'],viewport:{width:915,height:412},screen:{width:915,height:412},isMobile:true,hasTouch:true}),phone=await context.newPage();watch(phone,errors);await driver.observe(phone,null);await observePreview(phone);
  try{
-  await phone.goto(url(),{waitUntil:'load'});await driver.advance(phone,1);const input=await driver.fingers(phone);await input.element('play');await input.element('character-create-0');await input.element('class-mage');await phone.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');await phone.locator('#appearance-eyeColor').selectOption('blue');await input.element('creator-portrait');await driver.advance(phone,2);
+  await phone.goto(url(),{waitUntil:'load'});await driver.advance(phone,1);const input=await driver.fingers(phone);await input.element('play');await input.element('character-create-0');await input.element('class-mage');await phone.waitForFunction(()=>document.getElementById('creator-canvas').dataset.characterModel==='ready');await checkWalking(phone,id=>input.element(id));
+  await phone.locator('#appearance-eyeColor').selectOption('blue');await input.element('creator-portrait');await driver.advance(phone,2);
   await checkPortrait(phone,'male');
   await phone.locator('#creator-canvas').screenshot({path:'/tmp/emberwild-character-phone-male-portrait.png'});
   await phone.locator('#appearance-bodyType').selectOption('female');await driver.advance(phone,2);await checkPortrait(phone,'female');
