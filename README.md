@@ -1,5 +1,7 @@
 # Emberwild — speelervaring · reviewbranch
 
+De [procedurele texturen](docs/CHARACTER_ART.md#procedurele-texturen) geven het pantser gegraveerde randen, het leer slijtplekken en de stof een weefpatroon. Draai de Wachter opzij om de geslepen rand van het zwaard te bekijken. In Lindehaard zie je dezelfde techniek terug in de houtnerf, de verweerde stenen en de grond rond de waterput.
+
 Kies in **Personage maken** of via **Inventaris → Personage aanpassen** voor **Lopen bekijken**. Draai de held met **Links** en **Rechts** om de voetafwikkeling, armzwaai en het meebewegende pantser te zien. **Stilstaan** beëindigt het voorbeeld. Tijdens het spelen gebruikt het personage dezelfde beweging, afgestemd op de afgelegde afstand.
 
 De mannelijke held heeft een gespierde romp, een blauw armteken, gelaagde metalen beenplaten en een gedeeld heupdoek. Voor de [look uit de personagemaker](docs/CHARACTER_ART.md) kies je **Wachter**, **Klassieke avonturier**, **Mannelijk**, **Kort**, **Zilver**, **Warm** en **Blauw**. Het leren startpantser voegt de diagonale riem en het schouderstuk toe. Bij een bestaand personage zie je het pantser dat je hebt uitgerust.

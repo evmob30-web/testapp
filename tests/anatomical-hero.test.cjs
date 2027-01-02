@@ -10,7 +10,7 @@ function environment(decode=true){
  class BitmapLoader extends THREE.Loader{constructor(...a){super(...a);this.isImageBitmapLoader=true;}load(url,done){Promise.resolve().then(()=>done({width:512,height:256,close(){}}));}}
  const env={THREE:{...THREE,ImageBitmapLoader:BitmapLoader},console:{...console,warn:(...a)=>warnings.push(a)},warnings,URL,Blob,Response,DecompressionStream:decode?DecompressionStream:undefined,fetch,atob,TextDecoder,setTimeout,createImageBitmap:async()=>({width:64,height:64,close(){}})};
  env.window=env;env.self=env;vm.createContext(env);
- for(const name of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/hero-model-data.js','js/hero-material-data.js','js/face-profiles.js','js/male-portrait.js','js/hero-body.js','js/hero-model.js','js/model-assets.js','js/equipment.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,name),'utf8'),env,{filename:name});
+ for(const name of ['js/hero-art.js','js/character-rig.js','js/flame-guardian.js','js/appearance.js','vendor/GLTFLoader.js','js/character-assets-data.js','js/character-art.js','js/hero-model-data.js','js/hero-material-data.js','js/face-profiles.js','js/procedural-textures.js','js/male-portrait.js','js/hero-body.js','js/hero-model.js','js/model-assets.js','js/equipment.js','js/forest-actors.js','js/village-actors.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,name),'utf8'),env,{filename:name});
  return env;
 }
 function avatar(env){const rig=env.EmberCharacterRig.create(THREE),flame=env.EmberFlameGuardian.decorate(THREE,rig),look=env.EmberAppearance.attach(THREE,rig,flame),assets=env.EmberModelAssets.attach(THREE,rig,flame,look);return {rig,flame,look,assets};}
@@ -41,6 +41,11 @@ test('real avatars and NPCs use anatomical surfaces on their existing bones with
  await Promise.all([a.assets.ready,copy.assets.ready,elin.ready,bram.ready]);assert.equal(env.warnings.length,0);
  const skin=actor=>actor.assets.models.getObjectByName('classic_skin');
  assert.equal(skin(a).geometry.userData.anatomicalHero.role,'skin');assert.strictEqual(skin(a).geometry,skin(copy).geometry);assert.notStrictEqual(skin(a).geometry,skin(elin).geometry);assert.notStrictEqual(skin(a).material,skin(copy).material);
+ assert.strictEqual(skin(a).material.map,skin(elin).material.map);
+ assert.strictEqual(skin(a).material.roughnessMap,skin(bram).material.roughnessMap);
+ assert.equal(a.rig.blade.material.map.name,'Emberwild/blade/colour');
+ assert.equal(a.rig.blade.geometry.attributes.uv.count,a.rig.blade.geometry.attributes.position.count);
+ assert.equal(a.rig.guard.material.map.name,'Emberwild/gold/colour');
  const old=skin(copy).material.color.getHex();a.assets.setLook('classic',{skinTone:'deep'},'mage');assert.equal(skin(copy).material.color.getHex(),old);assert.equal(skin(a).material.color.getHexString(),'81513e');
  for(const actor of [a,elin,bram]){let vertices=0;const bones=[];(actor.rig?.group||actor.group).traverse(o=>{if(o.isBone)bones.push(o);});actor.assets.models.traverse(m=>{if(!m.isSkinnedMesh)return;assert.ok(m.skeleton.bones.every(b=>bones.includes(b)));assert.deepEqual(Array.from(m.skeleton.bones,b=>b.name),Array.from(env.EmberHeroModel.data.bones),'mesh indices use the exact game bone order');vertices+=m.geometry.attributes.position.count;});assert.ok(vertices<80000);}
  a.rig.group.updateMatrixWorld(true);skin(a).skeleton.update();const world=skin(a).getVertexPosition(0,new THREE.Vector3()).applyMatrix4(skin(a).matrixWorld);assert.ok(Math.abs(world.x-4)<1&&Math.abs(world.z-22)<1,'loading after translation keeps the new skin on the player');
@@ -153,7 +158,10 @@ test('male hairstyles keep one batch per style and release the original appearan
   const fitted=mesh.geometry;
   apply('female',style);
   assert.notStrictEqual(mesh.geometry,fitted);assert.equal(group.userData.fittedHair,undefined);
-  assert.equal(skin(a).geometry.userData.faceProfile.revision,1);assert.equal(skin(a).material.map,null);
+  assert.equal(skin(a).geometry.userData.faceProfile.revision,1);
+  assert.notStrictEqual(skin(a).material,maleSkin);
+  assert.strictEqual(skin(a).material.map,maleSkin.map);
+  assert.ok(skin(a).material.roughness>maleSkin.roughness);
   assert.equal(skin(b).geometry.userData.faceProfile.revision,2);
   apply('male',style);assert.strictEqual(mesh.geometry,fitted);assert.strictEqual(skin(a).material,maleSkin);
   assert.strictEqual(skin(a).geometry,skin(b).geometry);
@@ -169,6 +177,13 @@ test('male body, costume and equipped layers share the actor rig and change toge
  assert.ok(get('hero_physique').visible);
  assert.equal(get('hero_skin').material.color.getHexString(),'81513e');
  assert.strictEqual(get('hero_skin').skeleton,get('classic_skin').skeleton);
+ assert.strictEqual(get('hero_skin').material.map,get('classic_skin').material.map);
+ assert.strictEqual(get('classic_cape').material.bumpMap,get('flame_crimson').material.roughnessMap);
+ const plates=get('classic_metal').material,surface=plates.bumpMap,version=surface.version;
+ assert.equal(surface.name,'Emberwild/metal/surface');
+ for(let i=1;i<=30;i++)a.rig.animate(i/60,true,0,{dt:1/60});
+ assert.strictEqual(plates.bumpMap,surface);
+ assert.equal(surface.version,version,'walking does not reupload the material');
  assert.ok(get('hero_skin').geometry.attributes.position.count>10000);
  assert.strictEqual(get('classic_cape').geometry,get('flame_crimson').geometry);
  assert.ok(get('flame_crimson').geometry.index.count>100);

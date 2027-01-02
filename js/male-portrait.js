@@ -310,8 +310,7 @@ function browTexture(T){
  }
  const map=new T.CanvasTexture(canvas);map.anisotropy=4;return map;
 }
-// Wrap each octave at its own period. Mipmaps filter out pores and fibres
-// long before the player reaches the normal third-person camera distance.
+// Mipmaps soften the individual fibres as the camera moves away.
 function tile(T,size,paint){
  const data=new Uint8Array(size*size*4),random=randomSource();
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -324,24 +323,6 @@ function tile(T,size,paint){
  map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
  map.anisotropy=4;map.needsUpdate=true;return map;
 }
-function complexion(T){
- const random=randomSource(),size=256;
- const fields=[8,16,32,64,128].map(n=>{
-  const grid=Float32Array.from({length:n*n},()=>random()-.5);
-  const at=(x,y)=>grid[(x%n)+(y%n)*n];
-  return (x,y)=>{
-   const u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v),t=ramp(0,1,u-i);
-   return mix(mix(at(i,j),at(i+1,j),t),mix(at(i,j+1),at(i+1,j+1),t),ramp(0,1,v-j));
-  };
- });
- return tile(T,size,(x,y,random)=>{
-  const blush=fields[0](x,y)*.09+fields[1](x,y)*.06;
-  const grain=fields[2](x,y)*.075+fields[3](x,y)*.092+fields[4](x,y)*.091;
-  const pore=random(),v=.86+grain+.12*(pore-.5)-(pore<.046?.127:0);
-  return [v+.32*blush,v-blush,v-.53*blush];
- });
-}
-
 // Each row describes half a cross section, from the centre parting to the
 // temple, above the ear and down behind it. The first and last rings tuck
 // under the skin. Fibres flow lengthwise over the crown, never around it.
@@ -459,8 +440,7 @@ function kit(T){
    m.map=texture('brow',browTexture);m.bumpMap=null;
    m.transparent=true;m.depthWrite=false;m.roughness=1;
   }else if(role==='skin'){
-   m.map=texture('skin',complexion);m.bumpMap=m.map;
-   m.bumpScale=.00025;m.roughness=.68;
+   if(!root.EmberProceduralTextures?.apply(T,m))m.roughness=.68;
   }else{
    if(role==='eye_white')m.color.set('#f5efec');
    m.roughness=.23;

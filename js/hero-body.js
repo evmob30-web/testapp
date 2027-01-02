@@ -380,7 +380,8 @@ function kit(T){
   root.EmberHeroModel.kit(T).material(m);
   m.color.set(colors[role]);
   if(role==='metal'||role==='gold'){
-   m.metalness=.29;m.roughness=.38;m.bumpScale=.00085;
+   m.metalness=.29;
+   if(!m.roughnessMap){m.roughness=.38;m.bumpScale=.00085;}
    if(rare)m.color.set(role==='metal'?'#ad5942':'#ffce70');
   }
   if(role==='glow'){

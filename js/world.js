@@ -138,7 +138,17 @@ function mageNova(x,z,radius){
 }
 const pendant=new T.Group();player.joints.chest.add(pendant);pendant.position.set(0,-.12,.40);sphere(.10,mat('#b1f1c6','#52a375'),0,0,0,pendant);const chain=mesh(new T.TorusGeometry(.13,.018,4,16),mat('#dfcc8f'),0,.1,0,pendant);pendant.visible=false;
 function setAmulet(on){pendant.visible=!!on;}
-function setWeapon(name,weapon='sword'){const thorn=name==='thorn',sword=weapon==='sword';player.group.userData.weapon=weapon;mageView?.setWeapon(weapon);player.blade.visible=sword;player.guard.visible=sword;player.blade.material=thorn?mat('#ade8c9','#539e7d'):mat('#d1ded5');player.blade.scale.set(thorn?1.8:1,thorn?1.3:1,thorn?1.4:1);for(const part of ornaments)part.visible=thorn&&sword;}
+function setWeapon(name,weapon='sword'){
+ const thorn=name==='thorn',sword=weapon==='sword';
+ player.group.userData.weapon=weapon;mageView?.setWeapon(weapon);
+ player.blade.visible=sword;player.guard.visible=sword;
+ // Keep the rig's own material and its UV detail when switching swords.
+ const blade=player.blade.material;
+ blade.color.set(thorn?'#ade8c9':'#d1ded5');
+ blade.emissive.set(thorn?'#539e7d':0);blade.emissiveIntensity=thorn ? .8 : 0;
+ player.blade.scale.set(thorn?1.8:1,thorn?1.3:1,thorn?1.4:1);
+ for(const part of ornaments)part.visible=thorn&&sword;
+}
 function setClass(id){player.setSkin(id);mageView?.setClass(id);}
 function setArmor(state){armorVisual.sync(state);}
 function setAppearance(id,classId='guardian',look){const flame=id==='flame_guardian';flameCostume.setVisible(flame);player.setSkin(flame?'flame_guardian':classId);appearance.apply(id,look);modelAssets?.setLook(id,look,classId);}

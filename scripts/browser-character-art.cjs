@@ -7,9 +7,13 @@ async function observePreview(page){await page.addInitScript(()=>{Object.defineP
 async function assertAnatomy(page,preview=false){
  const state=await page.evaluate(preview=>{
   const assets=preview?__characterPreview.assets:__mobileWorld.modelAssets,mesh=assets.models.getObjectByName('classic_skin'),fabric=assets.models.getObjectByName('classic_fabric');
-  return {available:EmberHeroModel.available,atlas:EmberHeroModel.atlasReady,anatomy:mesh.geometry.userData.anatomicalHero?.role,face:mesh.geometry.userData.faceProfile?.id,vertices:mesh.geometry.attributes.position.count,painted:!!fabric.material.map,bump:!!fabric.material.bumpMap};
+  const {map,bumpMap,roughnessMap}=fabric.material;
+  const sword=(preview?__characterPreview.rig:__mobileWorld.player).blade.material;
+  const surfaces=map?.name==='Emberwild/cloth/colour'&&bumpMap?.name==='Emberwild/cloth/surface'&&
+   bumpMap===roughnessMap&&sword.map?.name==='Emberwild/blade/colour';
+  return {available:EmberHeroModel.available,atlas:EmberHeroModel.atlasReady,anatomy:mesh.geometry.userData.anatomicalHero?.role,face:mesh.geometry.userData.faceProfile?.id,vertices:mesh.geometry.attributes.position.count,surfaces};
  },preview);
- if(!state.available||!state.atlas||state.anatomy!=='skin'||state.face!=='hero'||state.vertices<4000||!state.painted||!state.bump)throw Error('Anatomical model or painted atlas failed: '+JSON.stringify(state));
+ if(!state.available||!state.atlas||state.anatomy!=='skin'||state.face!=='hero'||state.vertices<4000||!state.surfaces)throw Error('Anatomical model or procedural surfaces failed: '+JSON.stringify(state));
 }
 async function checkWalking(page,press){
  await press('creator-walk');
@@ -33,14 +37,14 @@ async function checkPortrait(page,gender){
   const {rig,assets}=__characterPreview,find=role=>assets.models.getObjectByName('classic_'+role);
   const skin=find('skin'),hair=rig.joints.head.getObjectByName('appearance_hair_short');
   return {
-   revision:skin.geometry.userData.faceProfile.revision,skinMap:!!skin.material.map,
+   revision:skin.geometry.userData.faceProfile.revision,skinMap:skin.material.map?.name==='Emberwild/skin/colour',
    browAlpha:!!find('hair').material.map&&find('hair').material.transparent,
    blue:find('iris').material.color.getHexString()==='6eadda',
    fitted:hair.visible&&hair.children.length===1&&!!hair.userData.fittedHair
   };
  });
  const male=gender==='male';
- if((state.revision===2)!==male||state.skinMap!==male||state.browAlpha!==male||state.fitted!==male||!state.blue)
+ if((state.revision===2)!==male||!state.skinMap||state.browAlpha!==male||state.fitted!==male||!state.blue)
   throw Error('Wrong portrait materials for '+gender+': '+JSON.stringify(state));
 }
 async function runOffline(browser,errors){

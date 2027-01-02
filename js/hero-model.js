@@ -116,14 +116,24 @@ function kit(T){
  }
  function material(m){
   const role=m.name;
-  if(['leather','fabric','cape','crimson','trousers','metal','gold','hair'].includes(role)){m.map=texture(role);m.bumpMap=texture(role,true);m.bumpScale=['metal','gold'].includes(role)?.002:.003;}
-  if(role==='skin'){m.roughness=.88;m.metalness=0;}
-  if(role==='leather'){m.roughness=.83;m.metalness=.03;}
-  if(['metal','gold'].includes(role)){m.roughness=.40;m.metalness=.60;}
+  const detailed=root.EmberProceduralTextures?.apply(T,m,atlas);
+  if(!detailed&&['leather','fabric','cape','crimson','trousers','metal','gold','hair'].includes(role)){
+   m.map=texture(role);m.bumpMap=texture(role,true);m.bumpScale=['metal','gold'].includes(role)?.002:.003;
+  }
+  if(role==='skin'){m.roughness=detailed ? .98 : .88;m.metalness=0;}
+  if(role==='leather'){if(!detailed)m.roughness=.83;m.metalness=.03;}
+  if(['metal','gold'].includes(role)){if(!detailed)m.roughness=.40;m.metalness=.60;}
   if(['eye_white','iris'].includes(role)){m.roughness=.32;m.metalness=0;}
   m.needsUpdate=true;
  }
  function appearance(look,rig){
+  if(rig?.blade&&rig.guard&&!rig.group.userData.npc){
+   const weaponParts=[rig.blade,rig.guard,...rig.guard.children];
+   const roles={blade:'blade',guard:'gold',sword_grip:'leather',sword_pommel:'gold'};
+   for(const mesh of weaponParts){
+    if(mesh.isMesh&&mesh.geometry.attributes.uv)root.EmberProceduralTextures?.apply(T,mesh.material,atlas,roles[mesh.name]);
+   }
+  }
   for(const group of Object.values(look?.groups||{})){group.scale.set(1.04,.86,.98);group.position.set(0,-.005,.045);for(const mesh of group.children)if(mesh.isMesh){mesh.material.map=texture('hair');mesh.material.roughness=.88;mesh.material.needsUpdate=true;}}
   const head=rig?.joints.head;if(!head)return;
   const glasses=head.getObjectByName('tovin_spectacles');if(glasses){const eyes=part('iris','tovin').attributes.position,headY=data.bindMatrices[data.bones.indexOf('head')][13],eyeX=(Math.abs(eyes.getX(0))+Math.abs(eyes.getX(50)))/2;glasses.scale.set(eyeX/.092,.80,.90);glasses.position.set(0,(eyes.getY(0)+eyes.getY(50))/2-headY-.18*.80,(eyes.getZ(0)+eyes.getZ(50))/2+.018-.211*.90);}
@@ -139,7 +149,9 @@ function kit(T){
    else if(/_hair$/.test(mesh.name))role='hair';else if(/_metal$/.test(mesh.name))role='metal';
    if(!role)return;const g=mesh.geometry;
    if(!g.attributes.uv){g.computeBoundingBox();const b=g.boundingBox,p=g.attributes.position,uv=[];for(let i=0;i<p.count;i++)uv.push((p.getX(i)-b.min.x)/(b.max.x-b.min.x||1),(p.getY(i)-b.min.y)/(b.max.y-b.min.y||1));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));}
-   mesh.material.map=texture(role);mesh.material.bumpMap=texture(role,true);mesh.material.bumpScale=.002;mesh.material.needsUpdate=true;
+   if(!root.EmberProceduralTextures?.apply(T,mesh.material,atlas,role)){
+    mesh.material.map=texture(role);mesh.material.bumpMap=texture(role,true);mesh.material.bumpScale=.002;mesh.material.needsUpdate=true;
+   }
   });
  }
  function armorGeometry(slot,trim=false,bodyType='male'){if(slot!=='chest'||!data)return null;const sex=bodyType==='female'?'female':'male',key=sex+'/'+trim;if(armorTemplates.has(key))return armorTemplates.get(key).clone();const original=part(trim?'jacket_trim':'jacket','hero',sex),g=original.clone(),p=g.attributes.position,n=g.attributes.normal,base=part('jacket','hero',sex);for(let i=0;i<p.count;i++){let ni=i;if(trim){let nearest=Infinity;for(let j=0;j<base.attributes.position.count;j++){const a=base.attributes.position,d=(p.getX(i)-a.getX(j))**2+(p.getY(i)-a.getY(j))**2+(p.getZ(i)-a.getZ(j))**2;if(d<nearest){nearest=d;ni=j;}}}const normals=trim?base.attributes.normal:n;p.setXYZ(i,p.getX(i)+normals.getX(ni)*.035,p.getY(i)+normals.getY(ni)*.035,p.getZ(i)+normals.getZ(ni)*.035);}g.computeBoundingBox();g.computeBoundingSphere();armorTemplates.set(key,g);return g.clone();}
